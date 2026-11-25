@@ -1,0 +1,10 @@
+name "video"
+description "Screen recording frame-timing analysis using ffprobe PTS/VFR inspection and streaming ffmpeg visual motion-gated duplicate detection"
+authors "Desktop-Tooling"
+license "MIT"
+
+targetType "library"
+sourcePaths "source"
+importPaths "source"
+
+dependency "perfalyzer:core" version="*"

@@ -1,0 +1,20 @@
+[package]
+name = "perfalyzer-desktop"
+version = "0.1.0"
+description = "Perfalyzer Desktop GUI (Tauri v2 shell over native D perfalyzer engine)"
+authors = ["Desktop-Tooling"]
+edition = "2021"
+
+[lib]
+name = "perfalyzer_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "rt-multi-thread"] }

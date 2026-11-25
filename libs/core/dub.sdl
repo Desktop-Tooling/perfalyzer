@@ -1,0 +1,8 @@
+name "core"
+description "Core frame-timing data structures, percentile metrics, PresentMon CSV analysis, and report serialization"
+authors "Desktop-Tooling"
+license "MIT"
+
+targetType "library"
+sourcePaths "source"
+importPaths "source"

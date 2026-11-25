@@ -1,0 +1,13 @@
+{
+	"fileVersion": 1,
+	"versions": {
+		"assertions": {"path":"../../dev-centr/devcentr/unit-threaded/subpackages/assertions"},
+		"exception": {"path":"../../dev-centr/devcentr/unit-threaded/subpackages/exception"},
+		"from": {"path":"../../dev-centr/devcentr/unit-threaded/subpackages/from"},
+		"prohelp": "0.2.5",
+		"runner": {"path":"../../dev-centr/devcentr/unit-threaded/subpackages/runner"},
+		"sdlang-d": "0.10.6",
+		"taggedalgebraic": "0.11.24",
+		"unit-threaded": "0.7.55"
+	}
+}

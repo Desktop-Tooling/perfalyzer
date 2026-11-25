@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  --surface-primary: #0b0d10;
+  --surface-muted: #12161c;
+  --surface-elevated: #181e26;
+  --surface-hover: #1f2732;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #eef1f5;
+  --text-secondary: #b2bcc9;
+  --text-muted: #788496;
+
+  /* Precision telemetry signal palette — restrained, single accent + status semantics */
+  --accent-primary: #e59a38;
+  --accent-primary-soft: rgba(229, 154, 56, 0.14);
+  --accent-ok: #34c38f;
+  --accent-ok-soft: rgba(52, 195, 143, 0.13);
+  --accent-warn: #e59a38;
+  --accent-warn-soft: rgba(229, 154, 56, 0.14);
+  --accent-danger: #e85d5d;
+  --accent-danger-soft: rgba(232, 93, 93, 0.14);
+  --accent-info: #5aa9e6;
+  --accent-info-soft: rgba(90, 169, 230, 0.13);
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}

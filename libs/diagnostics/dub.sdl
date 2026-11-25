@@ -1,0 +1,10 @@
+name "diagnostics"
+description "Vanguard-safe user-mode Windows performance and display-pipeline culprit probes"
+authors "Desktop-Tooling"
+license "MIT"
+
+targetType "library"
+sourcePaths "source"
+importPaths "source"
+
+dependency "perfalyzer:core" version="*"

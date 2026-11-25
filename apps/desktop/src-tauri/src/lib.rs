@@ -1,0 +1,173 @@
+use std::path::PathBuf;
+use tokio::process::Command;
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+fn resolve_perfalyzer_bin() -> Result<PathBuf, String> {
+    let exe_name = if cfg!(windows) { "perfalyzer.exe" } else { "perfalyzer" };
+
+    // 1. Explicit environment override
+    if let Ok(env_bin) = std::env::var("PERFALYZER_BIN") {
+        let p = PathBuf::from(env_bin);
+        if p.exists() {
+            return Ok(p);
+        }
+    }
+
+    // 2. Relative to current Tauri executable (packaged or target/debug)
+    if let Ok(cur) = std::env::current_exe() {
+        if let Some(dir) = cur.parent() {
+            let candidates = [
+                dir.join(exe_name),
+                dir.join("bin").join(exe_name),
+                dir.join("..").join("..").join("..").join("..").join("bin").join(exe_name),
+                dir.join("..").join("..").join("..").join("..").join("..").join("bin").join(exe_name),
+            ];
+            for c in candidates {
+                if c.exists() {
+                    return Ok(c);
+                }
+            }
+        }
+    }
+
+    // 3. Relative to current working directory (e.g. apps/desktop during `tauri dev`)
+    if let Ok(cwd) = std::env::current_dir() {
+        let candidates = [
+            cwd.join("bin").join(exe_name),
+            cwd.join("..").join("..").join("bin").join(exe_name),
+            cwd.join("..").join("..").join("..").join("bin").join(exe_name),
+        ];
+        for c in candidates {
+            if c.exists() {
+                return Ok(c);
+            }
+        }
+    }
+
+    // 4. Fallback to PATH
+    Ok(PathBuf::from(exe_name))
+}
+
+async fn run_cli(args: &[String]) -> Result<String, String> {
+    let bin = resolve_perfalyzer_bin()?;
+    let mut cmd = Command::new(&bin);
+    cmd.args(args);
+
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let output = cmd
+        .output()
+        .await
+        .map_err(|e| format!("Failed to launch perfalyzer ({}): {}", bin.display(), e))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let detail = if !stderr.is_empty() { stderr } else { stdout };
+        return Err(format!("perfalyzer failed: {}", detail));
+    }
+
+    String::from_utf8(output.stdout).map_err(|e| format!("Invalid UTF-8 from perfalyzer: {}", e))
+}
+
+#[tauri::command]
+async fn check_environment() -> Result<serde_json::Value, String> {
+    let out = run_cli(&["doctor".into(), "--json".into()]).await?;
+    serde_json::from_str(&out).map_err(|e| format!("Invalid doctor JSON: {}", e))
+}
+
+#[tauri::command]
+async fn analyze_video(
+    path: String,
+    target_game_fps: Option<f64>,
+    dup_mad: Option<f64>,
+    motion_mad: Option<f64>,
+    pts_only: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    let mut args = vec!["analyze".to_string(), path, "--json".to_string()];
+    if let Some(fps) = target_game_fps {
+        if fps > 0.0 {
+            args.push("--fps-game".to_string());
+            args.push(format!("{:.0}", fps));
+        }
+    }
+    if let Some(dm) = dup_mad {
+        args.push("--dup-mad".to_string());
+        args.push(format!("{:.3}", dm));
+    }
+    if let Some(mm) = motion_mad {
+        args.push("--motion-mad".to_string());
+        args.push(format!("{:.3}", mm));
+    }
+    if pts_only.unwrap_or(false) {
+        args.push("--pts-only".to_string());
+    }
+
+    let out = run_cli(&args).await?;
+    serde_json::from_str(&out).map_err(|e| format!("Invalid analyze JSON: {}", e))
+}
+
+#[tauri::command]
+async fn export_video_markdown(
+    path: String,
+    target_game_fps: Option<f64>,
+) -> Result<String, String> {
+    let mut args = vec!["analyze".to_string(), path, "--markdown".to_string()];
+    if let Some(fps) = target_game_fps {
+        if fps > 0.0 {
+            args.push("--fps-game".to_string());
+            args.push(format!("{:.0}", fps));
+        }
+    }
+    run_cli(&args).await
+}
+
+#[tauri::command]
+async fn analyze_presentmon(
+    csv_path: String,
+    compare_path: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let mut args = vec!["presentmon".to_string(), csv_path, "--json".to_string()];
+    if let Some(cmp) = compare_path {
+        if !cmp.trim().is_empty() {
+            args.push("--compare".to_string());
+            args.push(cmp);
+        }
+    }
+    let out = run_cli(&args).await?;
+    serde_json::from_str(&out).map_err(|e| format!("Invalid presentmon JSON: {}", e))
+}
+
+#[tauri::command]
+async fn run_diagnostics() -> Result<serde_json::Value, String> {
+    let out = run_cli(&["diagnose".into(), "--json".into()]).await?;
+    serde_json::from_str(&out).map_err(|e| format!("Invalid diagnose JSON: {}", e))
+}
+
+#[tauri::command]
+async fn write_text_file(path: String, content: String) -> Result<(), String> {
+    tokio::fs::write(&path, content)
+        .await
+        .map_err(|e| format!("Failed to write {}: {}", path, e))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            check_environment,
+            analyze_video,
+            export_video_markdown,
+            analyze_presentmon,
+            run_diagnostics,
+            write_text_file
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Perfalyzer desktop application");
+}

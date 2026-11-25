@@ -1,0 +1,18 @@
+name "perfalyzer"
+description "Modular frame-timing analyzer and display performance diagnostic suite"
+authors "Desktop-Tooling"
+license "MIT"
+
+stringImportPaths "."
+targetType "executable"
+targetPath "bin"
+sourcePaths "source"
+
+dependency "perfalyzer:core" version="*"
+dependency "perfalyzer:video" version="*"
+dependency "perfalyzer:diagnostics" version="*"
+dependency "prohelp" version="~>0.2.5"
+
+subPackage "./libs/core"
+subPackage "./libs/video"
+subPackage "./libs/diagnostics"
