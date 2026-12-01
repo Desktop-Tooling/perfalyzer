@@ -52,7 +52,9 @@ jobs:
         working-directory: apps/desktop
         run: |
           pnpm install --frozen-lockfile
-          pnpm exec vite build
+          # pnpm build runs stage-cli, which creates src-tauri/resources/bin.
+          # cargo check fails if that bundle path is missing.
+          pnpm build
       - name: Check Tauri Rust crate
         working-directory: apps/desktop/src-tauri
         run: cargo check
