@@ -21,6 +21,9 @@ fn resolve_perfalyzer_bin() -> Result<PathBuf, String> {
             let candidates = [
                 dir.join(exe_name),
                 dir.join("bin").join(exe_name),
+                dir.join("resources").join("bin").join(exe_name),
+                dir.join("..").join("Resources").join("bin").join(exe_name),
+                dir.join("..").join("lib").join("Perfalyzer").join("bin").join(exe_name),
                 dir.join("..").join("..").join("..").join("..").join("bin").join(exe_name),
                 dir.join("..").join("..").join("..").join("..").join("..").join("bin").join(exe_name),
             ];

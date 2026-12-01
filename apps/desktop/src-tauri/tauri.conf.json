@@ -31,6 +31,24 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.png", "icons/icon.ico"]
+    "publisher": "Desktop-Tooling",
+    "category": "Utility",
+    "shortDescription": "Frame-timing lag/hitch analyzer and display performance diagnostics",
+    "longDescription": "Detects human-visible frame-timing hitches in screen recordings, compares PresentMon frametime captures A/B, and runs Vanguard-safe Windows display culprit diagnostics.",
+    "copyright": "Copyright (c) Desktop-Tooling",
+    "licenseFile": "../../../LICENSE",
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "resources": {
+      "resources/bin/": "bin/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "both",
+        "installerHooks": "installer/nsis-hooks.nsh"
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
   }
 }

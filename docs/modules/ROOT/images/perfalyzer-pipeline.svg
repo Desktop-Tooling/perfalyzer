@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="pf-title pf-desc">
+  <title id="pf-title">Perfalyzer Detection and Diagnostics Pipeline</title>
+  <desc id="pf-desc">Three inputs — screen recordings, PresentMon CSV logs, and live Windows system state — feed into Perfalyzer's D libraries (video, core, diagnostics) and surface through the prohelp CLI and Tauri desktop GUI.</desc>
+  <style>
+    :root {
+      --themed-svg-pf-canvas: #f8fafc;
+      --themed-svg-pf-surface: #ffffff;
+      --themed-svg-pf-surface-alt: #f1f5f9;
+      --themed-svg-pf-text: #0f172a;
+      --themed-svg-pf-muted: #475569;
+      --themed-svg-pf-border: #cbd5e1;
+      --themed-svg-pf-edge: #64748b;
+      --themed-svg-pf-accent: #2563eb;
+      --themed-svg-pf-success: #059669;
+      --themed-svg-pf-warn: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --themed-svg-pf-canvas: #0f172a;
+        --themed-svg-pf-surface: #1e293b;
+        --themed-svg-pf-surface-alt: #162032;
+        --themed-svg-pf-text: #f1f5f9;
+        --themed-svg-pf-muted: #94a3b8;
+        --themed-svg-pf-border: #334155;
+        --themed-svg-pf-edge: #94a3b8;
+        --themed-svg-pf-accent: #60a5fa;
+        --themed-svg-pf-success: #34d399;
+        --themed-svg-pf-warn: #fbbf24;
+      }
+    }
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .bg { fill: var(--themed-svg-pf-canvas, #f8fafc); }
+    .card { fill: var(--themed-svg-pf-surface, #ffffff); stroke: var(--themed-svg-pf-border, #cbd5e1); stroke-width: 1.5; rx: 10; }
+    .card-accent { fill: var(--themed-svg-pf-surface-alt, #f1f5f9); stroke: var(--themed-svg-pf-accent, #2563eb); stroke-width: 2; rx: 10; }
+    .title { fill: var(--themed-svg-pf-text, #0f172a); font-size: 14px; font-weight: 700; }
+    .sub { fill: var(--themed-svg-pf-muted, #475569); font-size: 11.5px; }
+    .hdr { fill: var(--themed-svg-pf-muted, #475569); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+    .badge-ok { fill: var(--themed-svg-pf-success, #059669); font-size: 11px; font-weight: 700; }
+    .badge-warn { fill: var(--themed-svg-pf-warn, #d97706); font-size: 11px; font-weight: 700; }
+    .edge { stroke: var(--themed-svg-pf-edge, #64748b); stroke-width: 1.8; fill: none; }
+  </style>
+
+  <defs>
+    <marker id="pf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--themed-svg-pf-edge, #64748b)"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="920" height="340" rx="12"/>
+
+  <!-- Column headers -->
+  <text class="hdr" x="30" y="30">1. INPUT SOURCES</text>
+  <text class="hdr" x="315" y="30">2. NATIVE D / LDC2 ENGINE</text>
+  <text class="hdr" x="675" y="30">3. SURFACES &amp; REPORTS</text>
+
+  <!-- Input 1 -->
+  <rect class="card" x="26" y="48" width="224" height="78"/>
+  <text class="title" x="42" y="74">Screen Recording (MP4 / MKV)</text>
+  <text class="sub" x="42" y="94">ffprobe PTS gaps + streaming</text>
+  <text class="sub" x="42" y="110">ffmpeg rawvideo pipe (0 temp files)</text>
+
+  <!-- Input 2 -->
+  <rect class="card" x="26" y="142" width="224" height="78"/>
+  <text class="title" x="42" y="168">PresentMon v1/v2 CSVs</text>
+  <text class="sub" x="42" y="188">Sub-ms frametime logs for</text>
+  <text class="sub" x="42" y="204">144/240 Hz A/B overlay proof</text>
+
+  <!-- Input 3 -->
+  <rect class="card" x="26" y="236" width="224" height="78"/>
+  <text class="title" x="42" y="262">Live Windows Telemetry</text>
+  <text class="sub" x="42" y="282">User-mode probes (MPO, VRR,</text>
+  <text class="sub" x="42" y="298">WHEA, capture hooks — Vanguard-safe)</text>
+
+  <!-- Engine Box 1 -->
+  <rect class="card-accent" x="310" y="48" width="290" height="78"/>
+  <text class="title" x="326" y="74">perfalyzer:video</text>
+  <text class="sub" x="326" y="94">Motion-gated duplicate hitch detector</text>
+  <text class="badge-warn" x="326" y="111">60 fps capture vs. 144 Hz caveat math</text>
+
+  <!-- Engine Box 2 -->
+  <rect class="card-accent" x="310" y="142" width="290" height="78"/>
+  <text class="title" x="326" y="168">perfalyzer:core</text>
+  <text class="sub" x="326" y="188">1% / 0.1% lows, Independent -&gt; Composed</text>
+  <text class="sub" x="326" y="204">Flip detector, A/B deltas, JSON &amp; MD</text>
+
+  <!-- Engine Box 3 -->
+  <rect class="card-accent" x="310" y="236" width="290" height="78"/>
+  <text class="title" x="326" y="262">perfalyzer:diagnostics</text>
+  <text class="sub" x="326" y="282">Zero drivers, zero DLL injection,</text>
+  <text class="badge-ok" x="326" y="299">Zero OpenProcess handles to games</text>
+
+  <!-- Output Box 1 -->
+  <rect class="card" x="670" y="70" width="224" height="92"/>
+  <text class="title" x="686" y="96">Tauri v2 + SolidJS GUI</text>
+  <text class="sub" x="686" y="116">Interactive frametime timeline,</text>
+  <text class="sub" x="686" y="132">video hitch scrubber, culprit cards,</text>
+  <text class="sub" x="686" y="148">NSIS &amp; MSI installers</text>
+
+  <!-- Output Box 2 -->
+  <rect class="card" x="670" y="184" width="224" height="96"/>
+  <text class="title" x="686" y="210">perfalyzer CLI (prohelp)</text>
+  <text class="sub" x="686" y="230">analyze · presentmon · diagnose</text>
+  <text class="sub" x="686" y="246">JSON + support-ready Markdown</text>
+  <text class="badge-ok" x="686" y="264">~/.local/bin canonical CLI shim</text>
+
+  <!-- Connectors 1 -> 2 -->
+  <line class="edge" x1="250" y1="87" x2="306" y2="87" marker-end="url(#pf-arrow)"/>
+  <line class="edge" x1="250" y1="181" x2="306" y2="181" marker-end="url(#pf-arrow)"/>
+  <line class="edge" x1="250" y1="275" x2="306" y2="275" marker-end="url(#pf-arrow)"/>
+
+  <!-- Connectors 2 -> 3 -->
+  <path class="edge" d="M 600 87 C 635 87, 635 112, 666 112" marker-end="url(#pf-arrow)"/>
+  <path class="edge" d="M 600 181 C 635 181, 635 128, 666 128" marker-end="url(#pf-arrow)"/>
+  <path class="edge" d="M 600 181 C 635 181, 635 224, 666 224" marker-end="url(#pf-arrow)"/>
+  <path class="edge" d="M 600 275 C 635 275, 635 244, 666 244" marker-end="url(#pf-arrow)"/>
+</svg>

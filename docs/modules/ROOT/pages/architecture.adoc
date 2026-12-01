@@ -1,0 +1,55 @@
+= Detection Architecture
+:description: How Perfalyzer separates recorder drops from game freezes, calibrates 60 fps captures of high-refresh gameplay, and stays Vanguard-safe.
+:page-audience: Users and developers investigating how Perfalyzer detects stutters without false positives
+:page-usage-context: Technical explanation of frame-timing detection layers
+:page-orig-author: Ryan Johnson
+:page-last-author: Antigravity agent on behalf of Ryan Johnson
+:page-last-edited: 2026-12-01
+
+ifndef::page-context-active[]
+[.page-context.page-context-lead]
+****
+Audience:: {page-audience}
+****
+endif::[]
+
+image::perfalyzer-pipeline.svg["Perfalyzer three-layer detection pipeline"]
+
+== Layer 1 vs. Layer 2 Video Analysis
+
+Screen recorders frequently emit Constant Frame Rate (CFR) 60 fps output even when the underlying game freezes for 50–200 ms. Checking container timestamps alone misses those freezes because the encoder simply repeats the previous frame.
+
+Perfalyzer separates the two failure modes cleanly:
+
+* **Layer 1 (`ffprobe` PTS Gap Analysis):** Inspects per-frame presentation timestamps (`pkt_pts_time`) and stream CFR/VFR metadata. Gaps here isolate **encoder or capture-pipeline drops**.
+* **Layer 2 (`ffmpeg` Rawvideo Pipe → D Motion-Gated Detector):** Streams downscaled 8-bit grayscale frames directly from `ffmpeg` stdout into LLVM-compiled D kernels (zero temporary frame files on disk). For each consecutive frame pair, Perfalyzer computes Mean Absolute Difference (MAD), high-diff pixel ratio, and coarse block motion.
++
+A repeated frame (`MAD < dup-mad`) is only flagged as a **game hitch** when the rolling motion surrounding it exceeds `motion-mad`. Menus, loading screens, and paused scenes stay quiet.
+
+== Honest Capture-Rate Calibration
+
+A 60 fps video samples the display once every 16.67 ms. When you pass `--fps-game 144`, Perfalyzer explicitly calibrates its findings:
+
+* **Visible in a 60 fps recording:** Game freezes lasting 33 ms or longer (2+ consecutive identical frames during active motion), cadence drops, and severe motion jumps.
+* **Requires PresentMon CSV telemetry:** Sub-16.7 ms micro-jitters, VRR/FreeSync refresh-boundary oscillation, and single-frame presentation stalls.
+
+== PresentMon Flip-Model Analysis
+
+Alt-tabbing or running certain DXGI capture hooks can demote a game from **`Hardware: Independent Flip`** (direct scanout to the display) to **`Composed: Flip`** (routed through DWM composition), adding frame-pacing jitter and latency even while average FPS stays high. `perfalyzer presentmon --compare` quantifies 1% low, 0.1% low, and flip-mode deltas side-by-side.
+
+== Vanguard-Safe User-Mode Boundary
+
+Kernel anti-cheat systems (such as Riot Vanguard) flag unsigned kernel drivers, DLL injection, and intrusive process handles. `perfalyzer:diagnostics` stays strictly in standard user mode:
+
+* Zero kernel drivers or hooks.
+* Zero DLL injection into games.
+* Zero `OpenProcess` handles opened against game processes.
+
+ifndef::page-context-active[]
+[.page-context.page-context-footer]
+****
+Original author:: {page-orig-author}
+Latest contributor:: {page-last-author}
+Last updated:: {page-last-edited}
+****
+endif::[]

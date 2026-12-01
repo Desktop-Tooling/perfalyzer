@@ -1,0 +1,41 @@
+= Perfalyzer
+:description: Frame-timing lag and hitch analyzer plus Vanguard-safe Windows display diagnostics (D/LDC2 engine + Tauri v2 desktop GUI).
+:page-audience: Gamers and Windows desktop users diagnosing frame-time stutters, capture/overlay hitches, and VRR/FreeSync drops
+:page-usage-context: Product overview and installation entry point
+:page-orig-author: Ryan Johnson
+:page-last-author: Antigravity agent on behalf of Ryan Johnson
+:page-last-edited: 2026-12-01
+
+ifndef::page-context-active[]
+[.page-context.page-context-lead]
+****
+Audience:: {page-audience}
+****
+endif::[]
+
+Perfalyzer is a desktop frame-timing analyzer and display performance diagnostic suite built with **D (LDC2)** libraries & CLI and a **Tauri v2 + SolidJS** GUI.
+
+In-game FPS counters often stay pinned at 144 FPS even while gameplay visibly hitches, stutters, or feels sluggish — commonly caused by DXGI capture/overlay hooks (Medal.tv, Game Bar, Discord, Overwolf), VRR/FreeSync boundary drops, alt-tab `PresentMode` composition switches, or dynamic frame limiters. Perfalyzer turns recordings, PresentMon logs, and live Windows system state into concrete, shareable evidence.
+
+image::perfalyzer-pipeline.svg["Perfalyzer pipeline from screen recordings, PresentMon CSVs, and live Windows diagnostics through native D libraries to the GUI and CLI"]
+
+== Capabilities
+
+* **Recording Frame-Timing Analyzer (`perfalyzer:video`):** Combines `ffprobe` PTS gap analysis with a streaming `ffmpeg` grayscale pipe into LLVM-compiled D MAD and block-motion kernels. Catches game freezes hidden inside Constant Frame Rate (CFR) 60 fps recordings without false positives on menus or static pauses.
+* **PresentMon CSV & A/B Comparison (`perfalyzer:core`):** Computes sub-millisecond frametime percentiles, 1% / 0.1% lows, and detects **`Hardware: Independent Flip` → `Composed: Flip`** transitions so you can prove A/B impact (e.g., overlay OFF vs. ON).
+* **Vanguard-Safe Culprit Diagnostics (`perfalyzer:diagnostics`):** Pure user-mode Windows checks — zero kernel drivers, zero DLL injection, zero `OpenProcess` handles to games. Checks active capture/overlay hooks, Game Mode / Game DVR, DWM MPO overrides, multi-monitor refresh/VRR caps, storage cache minifilters, and 30-day `WHEA-Logger` hardware events.
+
+== Next Steps
+
+* xref:getting-started.adoc[Getting Started & Installation] — Download the Windows NSIS/MSI installer or build from source.
+* xref:architecture.adoc[Detection Architecture] — Learn how motion-gated duplicate detection and capture-rate calibration work.
+* xref:cli-reference.adoc[CLI Reference] — Flags, JSON schema, and Markdown report export.
+
+ifndef::page-context-active[]
+[.page-context.page-context-footer]
+****
+Original author:: {page-orig-author}
+Latest contributor:: {page-last-author}
+Last updated:: {page-last-edited}
+****
+endif::[]

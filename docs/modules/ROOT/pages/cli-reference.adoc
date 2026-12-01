@@ -1,0 +1,82 @@
+= CLI Reference
+:description: Command reference for the perfalyzer prohelp CLI (analyze, presentmon, diagnose, doctor).
+:page-audience: Terminal users, scripters, and CI or support-report workflows
+:page-usage-context: Command and flag reference
+:page-orig-author: Ryan Johnson
+:page-last-author: Antigravity agent on behalf of Ryan Johnson
+:page-last-edited: 2026-12-01
+
+ifndef::page-context-active[]
+[.page-context.page-context-lead]
+****
+Audience:: {page-audience}
+****
+endif::[]
+
+Perfalyzer follows the OpenShellOrg `prohelp` CLI help contract. Run `perfalyzer ?` or `perfalyzer <command> ?` for progressive inline help.
+
+== Commands
+
+[cols="1,2,3"]
+|===
+| Command | Usage | Purpose
+
+| `analyze`
+| `perfalyzer analyze <video> [options]`
+| Run Layer 1 (`ffprobe` PTS) + Layer 2 (`ffmpeg` visual motion-gated duplicate) hitch detection.
+
+| `presentmon`
+| `perfalyzer presentmon <csv> [--compare <csv2>]`
+| Compute frametime percentiles, 1%/0.1% lows, flip-mode transitions, and optional A/B delta proof.
+
+| `diagnose`
+| `perfalyzer diagnose [--json]`
+| Run Vanguard-safe user-mode Windows checks (capture hooks, Game Mode/DVR, MPO, VRR, minifilters, WHEA).
+
+| `doctor`
+| `perfalyzer doctor [--json]`
+| Verify `ffprobe` and `ffmpeg` binary discovery (including WinGet package fallback paths).
+|===
+
+== `analyze` Options
+
+[cols="1,3"]
+|===
+| Flag | Description
+
+| `--fps-game <N>`
+| Expected in-game refresh/FPS (e.g., `144`) for capture-rate caveat calibration.
+
+| `--json`
+| Emit structured JSON report to stdout.
+
+| `--markdown`
+| Emit a support-ready Markdown bug report.
+
+| `--out <path>`
+| Write the JSON or Markdown report to a file.
+
+| `--dup-mad <float>`
+| Luma MAD threshold below which a frame counts as a duplicate (default `0.85`).
+
+| `--motion-mad <float>`
+| Minimum surrounding rolling MAD to qualify as active motion (default `2.2`).
+
+| `--width <px>`
+| Downscale width for visual analysis (default `320`).
+
+| `--pts-only`
+| Skip visual decoding and run `ffprobe` PTS/VFR gap analysis only.
+
+| `--ffprobe <path>` / `--ffmpeg <path>`
+| Explicit paths to `ffprobe` or `ffmpeg` executables.
+|===
+
+ifndef::page-context-active[]
+[.page-context.page-context-footer]
+****
+Original author:: {page-orig-author}
+Latest contributor:: {page-last-author}
+Last updated:: {page-last-edited}
+****
+endif::[]

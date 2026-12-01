@@ -10,6 +10,12 @@
 !/dub.sdl
 !/dub.selections.json
 !/help.sdl
+!/.github/
+!/.github/**
+!/docs/
+!/docs/**
+!/scripts/
+!/scripts/**
 
 !/source/
 !/source/**
@@ -29,6 +35,8 @@
 !/apps/desktop/src-tauri/capabilities/**
 !/apps/desktop/src-tauri/icons/
 !/apps/desktop/src-tauri/icons/**
+!/apps/desktop/src-tauri/installer/
+!/apps/desktop/src-tauri/installer/**
 !/apps/desktop/src-tauri/src/
 !/apps/desktop/src-tauri/src/**
 
@@ -41,6 +49,7 @@ target/
 apps/desktop/node_modules/
 apps/desktop/dist/
 apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/resources/
 *.obj
 *.o
 *.exe

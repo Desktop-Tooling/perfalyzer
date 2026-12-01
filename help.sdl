@@ -2,8 +2,8 @@ command "perfalyzer" {
     title "Perfalyzer"
     summary "Frame-timing analyzer and display performance diagnostic suite"
     description "Detects human-visible frame-timing hitches in screen recordings using ffprobe PTS analysis plus motion-gated visual frame-delta detection, analyzes PresentMon CSV captures with A/B comparisons, and runs Vanguard-safe user-mode Windows culprit diagnostics."
-    homepage "https://desktop-tooling.github.io/"
-    docs "https://desktop-tooling.github.io/docs/"
+    homepage "https://desktop-tooling.github.io/perfalyzer"
+    docs "https://desktop-tooling.github.io/docs/perfalyzer/"
     issues "https://github.com/Desktop-Tooling/perfalyzer/issues"
 
     section "start" {

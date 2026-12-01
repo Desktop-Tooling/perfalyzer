@@ -1,0 +1,89 @@
+= Getting Started & Installation
+:description: Install Perfalyzer via the Windows NSIS/MSI installer or build the D CLI and Tauri desktop app from source.
+:page-audience: Users installing Perfalyzer on Windows or contributors building from source
+:page-usage-context: Installation and first-run workflow
+:page-orig-author: Ryan Johnson
+:page-last-author: Antigravity agent on behalf of Ryan Johnson
+:page-last-edited: 2026-12-01
+
+ifndef::page-context-active[]
+[.page-context.page-context-lead]
+****
+Audience:: {page-audience}
+****
+endif::[]
+
+== Install on Windows (Recommended)
+
+Download the latest release from link:https://github.com/Desktop-Tooling/perfalyzer/releases[GitHub Releases]:
+
+* **NSIS Setup Installer (`Perfalyzer_*_x64-setup.exe`):** Installs the Perfalyzer desktop GUI and bundled native D engine (`perfalyzer.exe`) per-user or machine-wide, and registers an OpenShellOrg canonical CLI shim at `%USERPROFILE%\.local\bin\perfalyzer.cmd` without mutating Windows `PATH`.
+* **WiX MSI Installer (`Perfalyzer_*_x64_en-US.msi`):** Standard Windows Installer package for enterprise or automated deployment.
+* **Standalone CLI Archive (`perfalyzer-*-windows-x64-cli.zip`):** Portable `perfalyzer.exe` for terminal-only analysis.
+
+== Prerequisites for Video Analysis
+
+Recording analysis uses `ffprobe` and `ffmpeg`. Perfalyzer automatically discovers them on `PATH` and inside Windows WinGet package directories (`%LOCALAPPDATA%\Microsoft\WinGet\Packages`) even on machines affected by Windows `PATH` truncation.
+
+Install FFmpeg via WinGet if needed:
+
+[source,powershell]
+----
+winget install Gyan.FFmpeg
+----
+
+Verify discovery from the CLI or the GUI's **Recording Analyzer** tab:
+
+[source,powershell]
+----
+perfalyzer doctor
+----
+
+== First Run
+
+Analyze a 60 fps screen recording of a 144 Hz game and emit a shareable Markdown evidence report:
+
+[source,powershell]
+----
+perfalyzer analyze clip.mp4 --fps-game 144 --markdown --out evidence.md
+----
+
+Run Vanguard-safe Windows culprit diagnostics:
+
+[source,powershell]
+----
+perfalyzer diagnose
+----
+
+Compare two PresentMon CSV logs side-by-side (baseline vs. overlay enabled):
+
+[source,powershell]
+----
+perfalyzer presentmon baseline.csv --compare with-overlay.csv --markdown
+----
+
+== Build from Source
+
+Requires LDC2 (`ldc2` + `dub`), Rust (`cargo`), Node.js 24, and `pnpm`.
+
+[source,powershell]
+----
+# 1. Build and test the native D libraries & CLI
+dub test :core --compiler=ldc2
+dub test :video --compiler=ldc2
+dub build --compiler=ldc2 --build=release
+
+# 2. Build the Tauri v2 desktop app & installers
+cd apps/desktop
+pnpm install
+pnpm tauri build
+----
+
+ifndef::page-context-active[]
+[.page-context.page-context-footer]
+****
+Original author:: {page-orig-author}
+Latest contributor:: {page-last-author}
+Last updated:: {page-last-edited}
+****
+endif::[]

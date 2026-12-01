@@ -1,0 +1,6 @@
+name: perfalyzer
+title: Perfalyzer
+version: ~
+start_page: ROOT:index.adoc
+nav:
+  - modules/ROOT/nav.adoc

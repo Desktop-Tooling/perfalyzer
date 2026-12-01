@@ -1,0 +1,146 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.triplet }})
+    runs-on: ${{ matrix.runs_on }}
+    continue-on-error: ${{ matrix.allow_fail }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Release target pattern: desktop (2026) — windows-x64, windows-arm64, linux-x64, linux-arm64, macos-arm64
+        include:
+          - triplet: windows-x64
+            runs_on: windows-latest
+            os: windows
+            allow_fail: false
+          - triplet: windows-arm64
+            runs_on: windows-11-arm
+            os: windows
+            allow_fail: true
+          - triplet: linux-x64
+            runs_on: ubuntu-latest
+            os: linux
+            allow_fail: false
+          - triplet: linux-arm64
+            runs_on: ubuntu-24.04-arm
+            os: linux
+            allow_fail: true
+          - triplet: macos-arm64
+            runs_on: macos-14
+            os: macos
+            allow_fail: false
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux Tauri system deps
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+
+      - name: Build native D CLI engine
+        shell: bash
+        run: |
+          dub build --compiler="$DC" --build=release
+
+      - name: Package standalone CLI archive (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Compress-Archive -Path bin/perfalyzer.exe, LICENSE, README.md -DestinationPath "release-assets/perfalyzer-$ver-${{ matrix.triplet }}-cli.zip" -Force
+
+      - name: Package standalone CLI archive (Unix)
+        if: matrix.os != 'windows'
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          mkdir -p release-assets
+          tar -czf "release-assets/perfalyzer-${VER}-${{ matrix.triplet }}-cli.tar.gz" -C bin perfalyzer -C .. LICENSE README.md
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/desktop/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - name: Install desktop frontend deps & build Tauri installers
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tauri build
+
+      - name: Collect Tauri installer artifacts (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem apps/desktop/src-tauri/target/release/bundle -Recurse -Include *.exe,*.msi | ForEach-Object {
+            Copy-Item $_.FullName -Destination release-assets/ -Force
+          }
+
+      - name: Collect Tauri installer artifacts (Linux/macOS)
+        if: matrix.os != 'windows'
+        shell: bash
+        run: |
+          find apps/desktop/src-tauri/target/release/bundle -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" -o -name "*.dmg" \) -exec cp {} release-assets/ \;
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.triplet }}
+          path: release-assets/*
+          retention-days: 1
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: always() && (needs.build.result == 'success' || needs.build.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: dist-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: dist-assets
+        run: sha256sum * > SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: dist-assets/*
