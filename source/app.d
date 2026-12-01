@@ -9,6 +9,7 @@ import std.string : strip, toLower;
 
 import prohelp.intercept : intercept;
 import prohelp.config : InterceptConfig;
+import tgc.gcobj;
 
 import perfalyzer.core;
 import perfalyzer.video;
@@ -213,6 +214,7 @@ private int runDoctorCommand(string[] args) {
         return 0;
     }
     writefln("Perfalyzer Environment Doctor (%s)", env.platform);
+    writefln("  gc     : tgc (thread-local GC via Tgc_default)");
     writefln("  ffprobe: %s%s", env.ffprobeFound ? "OK  -> " ~ env.ffprobePath : "MISSING",
         env.ffprobeVersion.length > 0 ? " (" ~ env.ffprobeVersion ~ ")" : "");
     writefln("  ffmpeg : %s%s", env.ffmpegFound ? "OK  -> " ~ env.ffmpegPath : "MISSING",

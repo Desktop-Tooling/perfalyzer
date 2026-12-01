@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 (2026-12-01)
+
+### Changed
+
+- **Thread-Local GC (`tgc ~>0.2.0`):** Enabled `dlang-supplemental/tgc` (`Tgc_default` + `tgc.gcobj`) as the default runtime garbage collector for the native D `perfalyzer` engine so per-thread allocations avoid global stop-the-world pauses.
+- **Installers, Docs, & Marketing Page:** Added Windows NSIS & WiX MSI Tauri v2 installers bundling `perfalyzer.exe` with an OpenShellOrg `~/.local/bin` CLI shim hook, published Antora documentation to the Desktop Tooling docs hub, and added the `desktop-tooling.github.io/perfalyzer` landing page.
+
 ## 0.1.0 (2026-11-24)
 
 ### Added
