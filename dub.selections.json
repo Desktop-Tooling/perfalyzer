@@ -8,7 +8,7 @@
 		"runner": {"path":"../../dev-centr/devcentr/unit-threaded/subpackages/runner"},
 		"sdlang-d": "0.10.6",
 		"taggedalgebraic": "0.11.24",
-		"tgc": "0.2.0",
+		"tgc": "0.2.1",
 		"unit-threaded": "0.7.55"
 	}
 }
