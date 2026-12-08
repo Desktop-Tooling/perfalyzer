@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@dev-centr/configui-web':
+        specifier: github:dev-centr/configui-binders#2be7284245137d4a9c719438a5b51108e50aac6e&path:/web
+        version: https://codeload.github.com/dev-centr/configui-binders/tar.gz/2be7284245137d4a9c719438a5b51108e50aac6e#path:/web(solid-js@1.9.20)
+      '@devcentr/app-essentials':
+        specifier: github:dev-centr/app-essentials#b2efb6c4157d5a69f3e7a8de5c2042338f1320aa
+        version: https://codeload.github.com/dev-centr/app-essentials/tar.gz/b2efb6c4157d5a69f3e7a8de5c2042338f1320aa
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.2.5
         version: 5.3.0
@@ -128,6 +134,17 @@ packages:
   '@babel/types@7.29.15':
     resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
     engines: {node: '>=6.9.0'}
+
+  '@dev-centr/configui-web@https://codeload.github.com/dev-centr/configui-binders/tar.gz/2be7284245137d4a9c719438a5b51108e50aac6e#path:/web':
+    resolution: {gitHosted: true, path: /web, tarball: https://codeload.github.com/dev-centr/configui-binders/tar.gz/2be7284245137d4a9c719438a5b51108e50aac6e}
+    version: 0.2.0
+    peerDependencies:
+      solid-js: '>=1.9.0 <3.0.0'
+
+  '@devcentr/app-essentials@https://codeload.github.com/dev-centr/app-essentials/tar.gz/b2efb6c4157d5a69f3e7a8de5c2042338f1320aa':
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/dev-centr/app-essentials/tar.gz/b2efb6c4157d5a69f3e7a8de5c2042338f1320aa}
+    version: 0.1.0
+    engines: {node: '>=20'}
 
   '@esbuild/aix-ppc64@0.25.12':
     resolution: {integrity: sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA==}
@@ -1092,6 +1109,12 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.15
       '@babel/helper-validator-identifier': 7.29.7
+
+  '@dev-centr/configui-web@https://codeload.github.com/dev-centr/configui-binders/tar.gz/2be7284245137d4a9c719438a5b51108e50aac6e#path:/web(solid-js@1.9.20)':
+    dependencies:
+      solid-js: 1.9.20
+
+  '@devcentr/app-essentials@https://codeload.github.com/dev-centr/app-essentials/tar.gz/b2efb6c4157d5a69f3e7a8de5c2042338f1320aa': {}
 
   '@esbuild/aix-ppc64@0.25.12':
     optional: true

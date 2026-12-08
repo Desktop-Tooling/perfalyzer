@@ -41,7 +41,7 @@ jobs:
             os: linux
             allow_fail: true
           - triplet: macos-arm64
-            runs_on: macos-14
+            runs_on: macos-15
             os: macos
             allow_fail: false
 
@@ -129,15 +129,34 @@ jobs:
     if: always() && (needs.build.result == 'success' || needs.build.result == 'failure')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: dev-centr/app-essentials
+          ref: v0.1.0
+          path: .tools/app-essentials
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
       - uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: dist-assets
           merge-multiple: true
 
-      - name: Generate SHA256SUMS
-        working-directory: dist-assets
-        run: sha256sum * > SHA256SUMS.txt
+      - name: Emit latest.json and SHA256SUMS.txt
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          node .tools/app-essentials/scripts/emit-update-feed.mjs \
+            --app perfalyzer \
+            --version "$VER" \
+            --repo Desktop-Tooling/perfalyzer \
+            --tag "$TAG" \
+            --dir dist-assets \
+            --out dist-assets
 
       - uses: softprops/action-gh-release@v3
         with:

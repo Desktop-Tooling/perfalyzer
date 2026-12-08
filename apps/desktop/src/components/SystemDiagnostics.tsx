@@ -1,3 +1,4 @@
+import { UpdatesDiagnosticsBox } from "./UpdatesDiagnosticsBox";
 import { createSignal, For, onMount, Show } from "solid-js";
 import { Monitor, RefreshCw, ShieldCheck } from "lucide-solid";
 import { runDiagnostics } from "../api";
@@ -150,6 +151,9 @@ export default function SystemDiagnostics() {
           </>
         )}
       </Show>
+      <section class="mt-4">
+        <UpdatesDiagnosticsBox />
+      </section>
     </div>
   );
 }

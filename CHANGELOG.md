@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Updates & Diagnostics (`app-essentials`):** Added `app-essentials` (Rust) + `@devcentr/configui-web` integration to the Tauri desktop shell with SHA-256 verified update checks/installs, rotating diagnostics logs, redacted debug info copy/export, external log openers, and `latest.json` (`devcentr.update-feed/v1`) emission in `.github/workflows/release.yml`.
+
 ## 0.1.1 (2026-12-01)
 
 ### Changed
