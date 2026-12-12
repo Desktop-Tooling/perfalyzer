@@ -11,7 +11,7 @@ sourcePaths "source"
 dependency "perfalyzer:core" version="*"
 dependency "perfalyzer:video" version="*"
 dependency "perfalyzer:diagnostics" version="*"
-dependency "prohelp" version="~>0.4.1"
+dependency "prohelp" version="~>0.5.0"
 dependency "tgc" version="~>0.2.0"
 
 versions "Tgc_default"

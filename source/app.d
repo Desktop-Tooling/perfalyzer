@@ -7,7 +7,7 @@ import std.format : format;
 import std.stdio : writeln, writefln, stderr;
 import std.string : strip, toLower;
 
-import prohelp.intercept : intercept;
+import prohelp.intercept : intercept, interceptHelp;
 import prohelp.config : InterceptConfig;
 import tgc.gcobj;
 
@@ -22,11 +22,12 @@ int main(string[] args) {
 
     // OpenShellOrg CLI Help (CH-n): bare invocation and ?, help, --help, -h render help.sdl via prohelp.
     if (args.length < 2) {
-        intercept([args[0], "?"], helpCfg);
+        intercept([args[0], "-help"], helpCfg);
         return 0;
     }
-    if (intercept(args, helpCfg)) {
-        return 0;
+    auto helpResult = interceptHelp(args, helpCfg);
+    if (helpResult.consumed) {
+        return helpResult.exitCode;
     }
 
     string cmd = args[1].strip().toLower();
