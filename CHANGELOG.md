@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12
+
+- Help comes from prohelp 0.4.1 (DUB `~>0.4.1`): section summaries line up and wrap instead of being cut off, long usage lines wrap with a hanging indent, a docs link that only repeats the repository is hidden, and `?` / `?:i` are not help triggers (use `help`, `-help`, or `-help/i`).
+
 ## Unreleased
 
 ### Added
