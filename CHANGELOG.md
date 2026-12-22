@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-22
+
+### Added
+
+- **Native desktop GUI (`perfalyzer-gui`):** Added a D + DUI/Dew + tgc window (GLFW + Vello GPU backend) with Recording analysis, PresentMon A/B, System diagnostics, and Environment pages, native open/save dialogs, and drag-and-drop. `dub build -c windowed` builds it; `-c gui-headless` renders pages to PNG for CI and docs.
+- **Windows installer:** Added a per-user WiX MSI (`scripts/build-windows-installer.ps1`, `packaging/wix/Perfalyzer.wxs`) that installs the GUI and CLI to `%LOCALAPPDATA%\Programs\Desktop-Tooling\Perfalyzer` and creates a **Perfalyzer** Start menu shortcut to `perfalyzer-gui.exe` with the Perfalyzer icon. `scripts/inspect-msi.ps1` reads the MSI tables without installing.
+- **App icon:** `perfalyzer-gui.exe` now embeds the Perfalyzer icon (9 sizes) and version info from `assets/windows/perfalyzer-gui.rc`.
+
+### Fixed
+
+- **Console windows from the GUI:** ffprobe, ffmpeg, and wevtutil now start with `Config.suppressConsole`, so the GUI no longer opens console windows while it analyzes or runs diagnostics.
+- **PresentMon A/B buttons:** Browse A, Browse B, and Analyze are visible again; before, a fixed-width spacer pushed them off the right edge.
+- **Environment page:** long ffprobe/ffmpeg paths wrap instead of running past the card edge.
+
 ## 2026-12-12
 
 - Help comes from prohelp 0.4.1 (DUB `~>0.4.1`): section summaries line up and wrap instead of being cut off, long usage lines wrap with a hanging indent, a docs link that only repeats the repository is hidden, and `?` / `?:i` are not help triggers (use `help`, `-help`, or `-help/i`).

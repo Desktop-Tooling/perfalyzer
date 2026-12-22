@@ -16,6 +16,10 @@
 !/docs/**
 !/scripts/
 !/scripts/**
+!/assets/
+!/assets/**
+!/packaging/
+!/packaging/**
 
 !/source/
 !/source/**
@@ -41,6 +45,8 @@
 !/apps/desktop/src-tauri/src/**
 
 # Never track build artifacts, dependencies, or local secrets
+assets/windows/*.res
+*.wixpdb
 bin/
 .dub/
 node_modules/

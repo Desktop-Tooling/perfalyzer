@@ -6,7 +6,7 @@ import std.conv : to, ConvException;
 import std.exception : enforce;
 import std.json : parseJSON, JSONValue, JSONType;
 import std.math : fabs;
-import std.process : execute;
+import std.process : execute, Config;
 import std.string : strip;
 
 import perfalyzer.core.types;
@@ -47,7 +47,7 @@ ProbeResult runFfprobe(string ffprobePath, string videoPath) {
         videoPath
     ];
 
-    auto res = execute(cmd);
+    auto res = execute(cmd, null, Config.suppressConsole);
     enforce(res.status == 0, "ffprobe failed (exit " ~ to!string(res.status) ~ "): " ~ res.output);
 
     return parseFfprobeJson(res.output, videoPath);

@@ -4,7 +4,7 @@ import std.algorithm : startsWith;
 import std.array : split;
 import std.file : exists, isDir, dirEntries, SpanMode;
 import std.path : buildPath, dirName;
-import std.process : environment, execute;
+import std.process : environment, execute, Config;
 import std.string : strip, toLower, lineSplitter;
 
 import perfalyzer.core.types : EnvironmentStatus;
@@ -81,7 +81,7 @@ string findMediaBinary(string baseName, string explicitOverride = "") {
 string queryBinaryVersion(string binaryPath) {
     if (binaryPath.length == 0 || !exists(binaryPath)) return "";
     try {
-        auto res = execute([binaryPath, "-version"]);
+        auto res = execute([binaryPath, "-version"], null, Config.suppressConsole);
         if (res.status == 0) {
             foreach (line; res.output.lineSplitter) {
                 string t = line.strip();
