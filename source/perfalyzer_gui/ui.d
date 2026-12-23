@@ -18,22 +18,12 @@ import perfalyzer_gui.model;
 
 enum string GUI_VERSION = "0.2.0";
 
-struct ChartSlot
-{
-    NodeId node;
-    const(ChartPoint)[] series;
-    const(ChartPoint)[] seriesB;
-    const(HitchEvent)[] events;
-    string emptyText;
-}
-
 struct PerfalyzerGuiSession
 {
     PerfalyzerGuiModel model = new PerfalyzerGuiModel();
     State!int tick = State!int(0);
     State!float diagScroll = State!float(0);
     State!float eventScroll = State!float(0);
-    ChartSlot chart;
     void* hwnd; /// native window handle for dialogs (Windows)
 
     void delegate() @safe onBrowseVideo;
@@ -118,10 +108,16 @@ private ColorRgba findingColor(FindingSeverity v) @safe nothrow @nogc
     }
 }
 
-private Widget navButton(string label, bool active, void delegate() @safe cb) @trusted
+/// Sidebar item: icon plus label, selected state shown by the list-row surface.
+private Widget navButton(const(IconGlyph)* glyph, string label, bool active, void delegate() @safe cb) @trusted
 {
-    return StyledButton(label, active ? ButtonVariant.accent : ButtonVariant.plain, cb)
-        .width(Length.percent(100)).height(34);
+    auto row = HStack(
+        Icon(glyph, 16).width(16).height(16),
+        Label(label, active ? LabelStyle.headline : LabelStyle.body)
+    ).spacing(10).paddingXY(12, 0).width(Length.percent(100)).height(36)
+        .alignItems(AlignItems.Center).focusable(true).touchFriendly(true)
+        .cursor(CursorShape.Pointer).onClick(cb);
+    return hintSurface(row, active ? SurfaceRole.listRowSelected : SurfaceRole.listRow, false, 8f);
 }
 
 private Widget statCard(string label, string value, string detail = null) @safe
@@ -131,20 +127,20 @@ private Widget statCard(string label, string value, string detail = null) @safe
 
 Widget buildPerfalyzerRoot(ref PerfalyzerGuiSession s) @trusted
 {
-    s.chart = ChartSlot.init;
     auto sp = &s;
     auto m = s.model;
 
     Widget[] nav = [
         Label("PERFALYZER", LabelStyle.title3).height(26),
         Label("Frame-timing & display diagnostics", LabelStyle.caption).height(16),
-        Spacer().height(10),
+        Container().height(10),
     ];
+    const(IconGlyph)*[4] navIcons = [lucideVideo(), lucideChartLine(), lucideActivity(), lucideMonitor()];
     static immutable string[4] labels = ["Recording analysis", "PresentMon A/B", "System diagnostics", "Environment"];
     foreach (i, lab; labels)
     {
         const idx = cast(GuiPage) i;
-        nav ~= navButton(lab, m.page == idx, () @trusted {
+        nav ~= navButton(navIcons[i], lab, m.page == idx, () @trusted {
             sp.model.page = idx;
             if (idx == GuiPage.environment && !sp.model.envDone)
                 sp.model.probeEnv();
@@ -176,24 +172,50 @@ Widget buildPerfalyzerRoot(ref PerfalyzerGuiSession s) @trusted
         ).padding(6).width(Length.percent(100)).height(28).alignItems(AlignItems.Center),
         SurfaceRole.muted);
 
-    auto right = VStack(page, status).width(Length.percent(100)).height(Length.percent(100))
-        .alignItems(AlignItems.Stretch).flexGrow(1);
+    auto right = VStack(page, status).height(Length.percent(100))
+        .alignItems(AlignItems.Stretch).flexGrow(1).minWidth(0);
 
     return hintSurface(
         HStack(sidebar, right).width(Length.percent(100)).height(Length.percent(100)).alignItems(AlignItems.Stretch),
         SurfaceRole.window);
 }
 
-private Widget chartWell(ref PerfalyzerGuiSession s, const(ChartPoint)[] a, const(ChartPoint)[] b,
-    const(HitchEvent)[] events, string emptyText, float h = 190) @trusted
+/// Frame-time chart (dui.chart): hitch events as vertical markers, optional frame-budget line.
+private Widget chartWell(const(XYPoint)[] a, const(XYPoint)[] b, string nameA, string nameB,
+    const(HitchEvent)[] events, string emptyText, double budgetMs, float h) @trusted
 {
-    auto well = Container().width(Length.percent(100)).height(h);
-    s.chart.node = well.id;
-    s.chart.series = a;
-    s.chart.seriesB = b;
-    s.chart.events = events;
-    s.chart.emptyText = emptyText;
-    return hintSurface(well, SurfaceRole.card, true, 8f).clipContent(true);
+    ChartConfig cfg;
+    cfg.heightPx = h;
+    cfg.title = "Frame time";
+    cfg.yAxis.title = "ms";
+    cfg.xAxis.title = "seconds";
+    cfg.yAxis.includeZero = true;
+    cfg.emptyText = emptyText;
+    ChartMarker[] marks;
+    foreach (ev; events)
+    {
+        ChartMarker mk;
+        mk.value = ev.startMs / 1000.0;
+        mk.color = severityColor(ev.severity);
+        mk.hasColor = true;
+        mk.alpha = 0.45f;
+        marks ~= mk;
+    }
+    cfg.xMarkers = marks;
+    if (budgetMs > 0)
+    {
+        ChartMarker bl;
+        bl.value = budgetMs;
+        bl.label = format("%.2f ms budget", budgetMs);
+        cfg.yLines = [bl];
+    }
+    ChartSeries[] ss;
+    if (a.length)
+        ss ~= lineSeries(nameA, a);
+    if (b.length)
+        ss ~= lineSeries(nameB, b);
+    return hintSurface(VStack(Chart(ss, cfg)).padding(12).width(Length.percent(100)).alignItems(AlignItems.Stretch),
+        SurfaceRole.card, true, 8f).clipContent(true);
 }
 
 private Widget buildRecordingPage(ref PerfalyzerGuiSession s) @trusted
@@ -239,9 +261,10 @@ private Widget buildRecordingPage(ref PerfalyzerGuiSession s) @trusted
         ).spacing(10).width(Length.percent(100)).alignItems(AlignItems.Stretch);
     }
 
-    rows ~= chartWell(s, m.videoDone ? m.videoChart : null, null,
+    const budget = m.gameFpsValue() > 0 ? 1000.0 / m.gameFpsValue() : 0.0;
+    rows ~= chartWell(m.videoDone ? m.videoChart : null, null, "Frame time", null,
         m.videoDone ? m.videoReport.events : null,
-        m.videoBusy ? "Analyzing recording\u2026" : "Frame-time timeline appears here after analysis");
+        m.videoBusy ? "Analyzing recording\u2026" : "Frame-time timeline appears here after analysis", budget, 230);
 
     Widget[] evRows = [Label("DETECTED EVENTS", LabelStyle.caption).height(16)];
     if (m.videoDone && m.videoReport.events.length == 0)
@@ -284,10 +307,10 @@ private Widget pmSummaryCard(string title, const ref PresentMonReport r) @truste
         KeyValueRow("Hitches", to!string(r.stats.hitchCount)),
         KeyValueRow("Dropped frames", to!string(r.droppedFrames)),
         KeyValueRow("Present-mode drops", to!string(r.presentModeDrops)),
-        Label(trunc(r.verdictSummary, 80), LabelStyle.secondary).height(18),
+        Label(r.verdictSummary, LabelStyle.secondary).wrap(true),
     ];
-    return hintSurface(VStack(kids).spacing(4).padding(12).flexGrow(1).alignItems(AlignItems.Stretch),
-        SurfaceRole.card, true, 8f).clipContent(true);
+    return hintSurface(VStack(kids).spacing(4).padding(12).alignItems(AlignItems.Stretch),
+        SurfaceRole.card, true, 8f).clipContent(true).flexGrow(1).minWidth(0);
 }
 
 private Widget buildPresentMonPage(ref PerfalyzerGuiSession s) @trusted
@@ -333,17 +356,18 @@ private Widget buildPresentMonPage(ref PerfalyzerGuiSession s) @trusted
                 KeyValueRow("1% low delta", format("%+.1f", m.pmCmp.onePercentLowDelta)),
                 KeyValueRow("p99 delta", format("%+.2f ms", m.pmCmp.p99MsDelta)),
                 KeyValueRow("Hitch delta", format("%+d", m.pmCmp.hitchCountDelta)),
-                Label(m.pmCmp.verdict, LabelStyle.headline).height(22),
+                Label(m.pmCmp.verdict, LabelStyle.headline).wrap(true),
             ];
-            cards ~= hintSurface(VStack(cmp).spacing(4).padding(12).flexGrow(1).alignItems(AlignItems.Stretch),
-                SurfaceRole.card, true, 8f).clipContent(true);
+            cards ~= hintSurface(VStack(cmp).spacing(4).padding(12).alignItems(AlignItems.Stretch),
+                SurfaceRole.card, true, 8f).clipContent(true).flexGrow(1).minWidth(0);
         }
         rows ~= HStack(cards).spacing(10).width(Length.percent(100)).alignItems(AlignItems.Stretch);
     }
 
-    rows ~= chartWell(s, m.pmDone ? m.pmChartA : null, m.pmDone && m.pmCompared ? m.pmChartB : null,
+    rows ~= chartWell(m.pmDone ? m.pmChartA : null, m.pmDone && m.pmCompared ? m.pmChartB : null,
+        m.pmCompared ? "Baseline (A)" : "Frame time", "Candidate (B)",
         m.pmDone ? m.pmA.events : null,
-        m.pmBusy ? "Reading PresentMon CSV\u2026" : "Frametime timeline appears here after analysis", 240);
+        m.pmBusy ? "Reading PresentMon CSV\u2026" : "Frametime timeline appears here after analysis", 0.0, 260);
     rows ~= Spacer();
     return VStack(rows).spacing(12).padding(16).width(Length.percent(100)).flexGrow(1).alignItems(AlignItems.Stretch);
 }
@@ -386,12 +410,12 @@ private Widget buildDiagnosticsPage(ref PerfalyzerGuiSession s) @trusted
                     Label(f.title, LabelStyle.headline).flexGrow(1).height(20),
                     Label(cast(string) f.category, LabelStyle.caption).height(18),
                 ).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center),
-                Label(f.summary, LabelStyle.body).width(Length.percent(100)).height(20),
+                Label(f.summary, LabelStyle.body).wrap(true).width(Length.percent(100)),
             ];
             if (f.evidence.length)
-                kids ~= Label("Evidence: " ~ f.evidence, LabelStyle.secondary).width(Length.percent(100)).height(18);
+                kids ~= Label("Evidence: " ~ f.evidence, LabelStyle.secondary).wrap(true).width(Length.percent(100));
             if (f.recommendation.length)
-                kids ~= Label("Action: " ~ f.recommendation, LabelStyle.secondary).width(Length.percent(100)).height(18);
+                kids ~= Label("Action: " ~ f.recommendation, LabelStyle.secondary).wrap(true).width(Length.percent(100));
             items ~= hintSurface(VStack(kids).spacing(3).padding(12).width(Length.percent(100)).alignItems(AlignItems.Stretch),
                 SurfaceRole.card, true, 8f).clipContent(true);
         }
@@ -455,108 +479,8 @@ void renderPerfalyzerFrame(ref DuiApp app, ref PerfalyzerGuiSession s) @trusted
 
     auto interaction = PaintInteractionState(app.dew.focused, app.hoveredNode, app.pressedNode);
     paintThemedTree(app.dew.ui.store, app.dew.root, app.dew.list, app.theme.current, app.paintHints, interaction);
-    paintChart(app, s);
 
     app.dew.list.applyContentScale(app.dew.contentScale);
     if (app.dew.backend !is null)
         app.dew.backend.present(app.dew.list, cast(uint) app.dew.physicalWidth, cast(uint) app.dew.physicalHeight);
-}
-
-private void paintChart(ref DuiApp app, ref PerfalyzerGuiSession s) @trusted
-{
-    if (!s.chart.node.valid)
-        return;
-    ref Node n = app.dew.ui.store[s.chart.node];
-    auto list = &app.dew.list;
-    const float padL = 44, padR = 12, padT = 12, padB = 22;
-    const float x0 = n.x + padL, y0 = n.y + padT;
-    const float w = n.w - padL - padR, h = n.h - padT - padB;
-    if (w <= 10 || h <= 10)
-        return;
-
-    const dark = app.theme.mode == ThemeMode.dark;
-    const axis = dark ? ColorRgba.rgb(90, 100, 116) : ColorRgba.rgb(160, 168, 180);
-    const text = dark ? ColorRgba.rgb(170, 180, 194) : ColorRgba.rgb(80, 88, 100);
-    const lineA = ColorRgba.rgb(56, 189, 248);
-    const lineB = ColorRgba.rgb(244, 114, 182);
-
-    if (s.chart.series.length < 2 && s.chart.seriesB.length < 2)
-    {
-        list.textRun(n.x + n.w / 2 - s.chart.emptyText.length * 3.2f, n.y + n.h / 2, 13, false, s.chart.emptyText, text);
-        return;
-    }
-
-    double tMax = 0, msMax = 0;
-    foreach (p; s.chart.series)
-    {
-        if (isFinite(p.tSec)) tMax = max(tMax, p.tSec);
-        if (isFinite(p.ms)) msMax = max(msMax, p.ms);
-    }
-    foreach (p; s.chart.seriesB)
-    {
-        if (isFinite(p.tSec)) tMax = max(tMax, p.tSec);
-        if (isFinite(p.ms)) msMax = max(msMax, p.ms);
-    }
-    if (tMax <= 0) tMax = 1;
-    // Cap the vertical scale at the 99.5th visual max so one huge spike doesn't flatten the chart.
-    double scale = msMax;
-    if (scale <= 0) scale = 1;
-    double nice = 16.7;
-    while (nice < scale) nice *= 2;
-
-    list.clipPush(n.x, n.y, n.w, n.h);
-    foreach (i; 0 .. 5)
-    {
-        const frac = i / 4.0f;
-        const y = y0 + h - h * frac;
-        list.line(x0, y, x0 + w, y, 1, axis);
-        list.textRun(n.x + 4, y + 4, 10, false, format("%.0f", nice * frac), text);
-    }
-    list.textRun(n.x + 4, n.y + n.h - 6, 10, false, "ms", text);
-    list.textRun(x0, n.y + n.h - 6, 10, false, "0s", text);
-    list.textRun(x0 + w - 40, n.y + n.h - 6, 10, false, format("%.1fs", tMax), text);
-
-    // Hitch markers
-    foreach (ev; s.chart.events)
-    {
-        const fx = cast(float) ((ev.startMs / 1000.0) / tMax);
-        const x = x0 + fx * w;
-        auto c = severityColor(ev.severity);
-        list.fillRect(x - 1, y0, 2, h, ColorRgba.rgba(c.r, c.g, c.b, 120));
-    }
-
-    void plot(const(ChartPoint)[] pts, ColorRgba c)
-    {
-        if (pts.length < 2)
-            return;
-        const size_t maxSeg = cast(size_t) max(1.0f, w * 2);
-        const size_t step = pts.length > maxSeg ? pts.length / maxSeg : 1;
-        float px = 0, py = 0;
-        bool have = false;
-        for (size_t i = 0; i < pts.length; i += step)
-        {
-            // Peak within the bucket keeps spikes visible when downsampling.
-            double peak = pts[i].ms;
-            for (size_t j = i; j < min(pts.length, i + step); j++)
-                if (isFinite(pts[j].ms) && pts[j].ms > peak)
-                    peak = pts[j].ms;
-            if (!isFinite(peak) || !isFinite(pts[i].tSec))
-                continue;
-            const x = x0 + cast(float) (pts[i].tSec / tMax) * w;
-            const y = y0 + h - cast(float) min(1.0, peak / nice) * h;
-            if (have)
-                list.line(px, py, x, y, 1.4f, c);
-            px = x;
-            py = y;
-            have = true;
-        }
-    }
-    plot(s.chart.series, lineA);
-    plot(s.chart.seriesB, lineB);
-    if (s.chart.seriesB.length)
-    {
-        list.textRun(x0 + w - 150, y0 + 12, 11, false, "A baseline", lineA);
-        list.textRun(x0 + w - 80, y0 + 12, 11, false, "B candidate", lineB);
-    }
-    list.clipPop();
 }

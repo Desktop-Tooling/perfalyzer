@@ -9,7 +9,7 @@ import std.format : format;
 import std.path : baseName, extension;
 import std.string : strip, toLower;
 
-import dui : State;
+import dui : State, XYPoint;
 import perfalyzer.core;
 import perfalyzer.video;
 import perfalyzer.diagnostics;
@@ -22,12 +22,8 @@ enum GuiPage : size_t
     environment = 3,
 }
 
-/// One point of a frame-time chart.
-struct ChartPoint
-{
-    double tSec;
-    double ms;
-}
+/// One point of a frame-time chart: x is seconds, y is milliseconds.
+alias ChartPoint = XYPoint;
 
 final class PerfalyzerGuiModel
 {

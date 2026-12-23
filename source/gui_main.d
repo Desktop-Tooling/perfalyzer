@@ -18,6 +18,7 @@ int main(string[] args)
     string input;
     string pmB;
     bool runDiag = false;
+    bool darkTheme = true;
     int settleMs = 2500;
     GuiPage page = GuiPage.recording;
 
@@ -32,6 +33,8 @@ int main(string[] args)
             pmB = args[++i];
         else if (a == "--diagnose")
             runDiag = true;
+        else if (a == "--theme" && i + 1 < args.length)
+            darkTheme = args[++i] != "light";
         else if (a == "--settle-ms" && i + 1 < args.length)
             settleMs = to!int(args[++i]);
         else if (a == "--page" && i + 1 < args.length)
@@ -56,7 +59,7 @@ int main(string[] args)
             writeln("Usage: perfalyzer-gui [file] [--page recording|presentmon|diagnostics|environment]");
             writeln("       perfalyzer-gui --headless [--screenshot out.png] [--page ...] [file]");
             writeln("       perfalyzer-gui --screenshot out.png [--settle-ms 2500]   (windowed build: opens, captures, exits)");
-            writeln("Options: --presentmon-b <csv>  --diagnose  --version");
+            writeln("Options: --presentmon-b <csv>  --diagnose  --theme light|dark  --version");
             return 0;
         }
         else if (!a.startsWith("-") && input.length == 0)
@@ -69,6 +72,6 @@ int main(string[] args)
     }
 
     if (headless)
-        return runHeadless(screenshot, page, input, pmB, runDiag);
-    return runWindowedApp(input, page, screenshot, settleMs, runDiag, pmB);
+        return runHeadless(screenshot, page, input, pmB, runDiag, darkTheme);
+    return runWindowedApp(input, page, screenshot, settleMs, runDiag, pmB, darkTheme);
 }

@@ -154,7 +154,7 @@ void waitForJobs(ref PerfalyzerGuiSession s, int timeoutMs = 600_000) @trusted
 }
 
 /// Render one page with the software backend and write a PNG. Used by CI and docs screenshots.
-int runHeadless(string screenshotPath, GuiPage page, string input, string pmB, bool runDiag) @trusted
+int runHeadless(string screenshotPath, GuiPage page, string input, string pmB, bool runDiag, bool darkTheme = true) @trusted
 {
     PerfalyzerGuiSession s;
     s.model.page = page;
@@ -176,10 +176,10 @@ int runHeadless(string screenshotPath, GuiPage page, string input, string pmB, b
     enum uint H = 820;
     auto backend = new SoftwareBackend(W, H);
     DuiApp app;
-    app.theme.reset(ThemeMode.dark);
+    app.theme.reset(darkTheme ? ThemeMode.dark : ThemeMode.light);
     bindPerfalyzerStates(app, s);
     app.init((ref UiBuilder ui) { return buildPerfalyzerRoot(s); }, backend);
-    app.theme.reset(ThemeMode.dark);
+    app.theme.reset(darkTheme ? ThemeMode.dark : ThemeMode.light);
     app.dew.resize(W, H);
     renderPerfalyzerFrame(app, s);
 
@@ -315,7 +315,7 @@ version (PerfalyzerWindowed)
     }
 
     /// Run the window. When screenshotPath is set, capture the GPU frame after settleMs and exit.
-    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag, string pmB = "") @trusted
+    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag, string pmB = "", bool darkTheme = true) @trusted
     {
         if (!glfwInit())
         {
@@ -366,10 +366,10 @@ version (PerfalyzerWindowed)
         glfwSetScrollCallback(window, cast(GLFWscrollfun) &scrollThunk);
 
         DuiApp app;
-        app.theme.reset(ThemeMode.dark);
+        app.theme.reset(darkTheme ? ThemeMode.dark : ThemeMode.light);
         bindPerfalyzerStates(app, session);
         app.init((ref UiBuilder ui) { return buildPerfalyzerRoot(session); }, gpu);
-        app.theme.reset(ThemeMode.dark);
+        app.theme.reset(darkTheme ? ThemeMode.dark : ThemeMode.light);
 
         {
             int fbW, fbH;
@@ -481,9 +481,9 @@ version (PerfalyzerWindowed)
 }
 else
 {
-    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag, string pmB = "") @trusted
+    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag, string pmB = "", bool darkTheme = true) @trusted
     {
         stderr.writeln("Built without GPU windowing (use dub build -c windowed). Running headless check.");
-        return runHeadless(screenshotPath, page, input, "", runDiag);
+        return runHeadless(screenshotPath, page, input, pmB, runDiag, darkTheme);
     }
 }
