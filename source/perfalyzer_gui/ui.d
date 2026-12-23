@@ -251,7 +251,7 @@ private Widget buildRecordingPage(ref PerfalyzerGuiSession s) @trusted
     {
         auto r = m.videoReport;
         rows ~= HStack(
-            statCard("Verdict", verdictLabel(r.verdict), trunc(r.verdictSummary, 48)),
+            statCard("Verdict", verdictLabel(r.verdict), trunc(r.verdictSummary, 34)),
             statCard("Stream", format("%dx%d @ %s fps", r.metadata.width, r.metadata.height, f1(r.metadata.nominalFps)),
                 format("%s, %s, %.1fs, %d frames", r.metadata.codec, r.metadata.captureRateMode, r.metadata.durationSec, r.metadata.frameCount)),
             statCard("Median frame", f2(r.stats.medianMs) ~ " ms", "p99 " ~ f2(r.stats.p99Ms) ~ " ms, max " ~ f2(r.stats.maxMs) ~ " ms"),
