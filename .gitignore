@@ -9,7 +9,7 @@
 !/AGENTS.md
 !/dub.sdl
 !/dub.selections.json
-!/help.sdl
+!/help.kdl
 !/.github/
 !/.github/**
 !/docs/

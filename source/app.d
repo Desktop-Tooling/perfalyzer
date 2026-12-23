@@ -15,16 +15,12 @@ import perfalyzer.core;
 import perfalyzer.video;
 import perfalyzer.diagnostics;
 
-private immutable string embeddedHelpSdl = import("help.sdl");
+private immutable string embeddedHelpKdl = import("help.kdl");
 
 int main(string[] args) {
-    auto helpCfg = InterceptConfig.fromContent(embeddedHelpSdl, "help.sdl");
+    auto helpCfg = InterceptConfig.fromContent(embeddedHelpKdl, "help.kdl");
 
-    // OpenShellOrg CLI Help (CH-n): bare invocation and ?, help, --help, -h render help.sdl via prohelp.
-    if (args.length < 2) {
-        intercept([args[0], "-help"], helpCfg);
-        return 0;
-    }
+    // OpenShellOrg CLI Help (CH-n): bare invocation and ?, help, --help, -h render help.kdl via prohelp.
     auto helpResult = interceptHelp(args, helpCfg);
     if (helpResult.consumed) {
         return helpResult.exitCode;

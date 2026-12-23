@@ -24,8 +24,8 @@ Perfalyzer approaches this as a modular suite:
 
 ```text
 perfalyzer/
-├── dub.sdl                   # Root D package + CLI executable (uses prohelp + help.sdl)
-├── help.sdl                  # Single canonical OpenShellOrg CLI help schema
+├── dub.sdl                   # Root D package + CLI executable (uses prohelp + help.kdl)
+├── help.kdl                  # Single canonical OpenShellOrg CLI help schema
 ├── source/app.d              # CLI entrypoint
 ├── libs/
 │   ├── core/                 # perfalyzer:core — metrics, PresentMon parser, JSON/Markdown export

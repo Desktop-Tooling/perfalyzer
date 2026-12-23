@@ -5,27 +5,22 @@ command "perfalyzer" {
     homepage "https://desktop-tooling.github.io/perfalyzer"
     docs "https://desktop-tooling.github.io/docs/perfalyzer/"
     issues "https://github.com/Desktop-Tooling/perfalyzer/issues"
-
-    section "start" {
+    topic "start" {
         summary "Common commands to run first"
-        inline true
+        inline #true
         content "perfalyzer <command> [options]"
-
         example "Analyze a screen recording for frame-timing hitches" "perfalyzer analyze clip.mp4 --fps-game 144"
         example "Emit machine-readable JSON for tooling or GUI" "perfalyzer analyze clip.mp4 --json"
         example "Run live user-mode Windows culprit diagnostics" "perfalyzer diagnose"
         example "Compare two PresentMon captures (e.g. Medal ON vs OFF)" "perfalyzer presentmon baseline.csv --compare with-medal.csv"
         example "Verify discovered ffprobe and ffmpeg binaries" "perfalyzer doctor"
     }
-
-    section "commands" {
+    topic "commands" {
         summary "Subcommands"
-        inline true
-
-        section "analyze" {
+        inline #true
+        topic "analyze" {
             summary "Analyze a video recording for frame-timing lags and hitches"
             content "perfalyzer analyze <video-path> [options]"
-
             dominance "high" {
                 option "--json" "Output structured JSON report to stdout"
                 option "--markdown" "Output a support-ready Markdown bug report"
@@ -43,31 +38,25 @@ command "perfalyzer" {
                 option "--pts-only" "Skip visual frame decoding and run ffprobe PTS/VFR analysis only"
             }
         }
-
-        section "presentmon" {
+        topic "presentmon" {
             summary "Analyze PresentMon CSV frame-time telemetry and optional A/B comparison"
             content "perfalyzer presentmon <csv-path> [--compare <csv-path>] [--json|--markdown]"
-
             dominance "high" {
                 option "--compare" "Second PresentMon CSV for side-by-side A/B delta analysis"
                 option "--json" "Output structured JSON report to stdout"
                 option "--markdown" "Output a support-ready Markdown A/B report"
             }
         }
-
-        section "diagnose" {
+        topic "diagnose" {
             summary "Run Vanguard-safe user-mode system probes for common stutter culprits"
             content "perfalyzer diagnose [--json]"
-
             dominance "high" {
                 option "--json" "Output structured JSON diagnostic findings"
             }
         }
-
-        section "doctor" {
+        topic "doctor" {
             summary "Check environment readiness and discovered ffprobe/ffmpeg binaries"
             content "perfalyzer doctor [--json]"
-
             dominance "high" {
                 option "--json" "Output environment status as JSON"
             }
