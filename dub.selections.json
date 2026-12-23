@@ -1,15 +1,17 @@
 {
 	"fileVersion": 1,
 	"versions": {
-		"assertions": {"path":"../../dev-centr/vibrato/unit-threaded/subpackages/assertions"},
-		"exception": {"path":"../../dev-centr/vibrato/unit-threaded/subpackages/exception"},
-		"from": {"path":"../../dev-centr/vibrato/unit-threaded/subpackages/from"},
+		"bindbc-loader": "1.1.5",
+		"bindbc-wgpu": "0.27.0",
+		"dew": "0.1.23",
+		"dui": "0.2.0",
+		"glfw-d": "1.1.2",
 		"kdl": "0.2.1",
 		"prohelp": "0.8.0",
-		"runner": {"path":"../../dev-centr/vibrato/unit-threaded/subpackages/runner"},
+		"protorpc": "0.1.1",
 		"sdlang-d": "0.10.6",
 		"taggedalgebraic": "0.11.24",
 		"tgc": "0.2.1",
-		"unit-threaded": "0.7.55"
+		"vello-d": "0.1.8"
 	}
 }

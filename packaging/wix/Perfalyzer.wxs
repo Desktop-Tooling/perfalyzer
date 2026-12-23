@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Perfalyzer Windows installer (WiX v4/v5). Per-user install, no elevation.
+  Installs the D + DUI/Dew GUI (perfalyzer-gui.exe) and the CLI (perfalyzer.exe) to
+  %LOCALAPPDATA%\Programs\Desktop-Tooling\Perfalyzer and creates a Start menu
+  shortcut named "Perfalyzer" that opens the GUI exe, using the Perfalyzer icon.
+
+  Build: pwsh scripts\build-windows-installer.ps1
+  Inspect without installing: pwsh scripts\inspect-msi.ps1 dist\Perfalyzer-<ver>-x64.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Perfalyzer"
+    Manufacturer="Desktop-Tooling"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="F6EB5EFD-4E53-4CA1-AC0F-84C9218C21A7"
+    Scope="perUser">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Perfalyzer is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="PerfalyzerIcon" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="PerfalyzerIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Desktop-Tooling/perfalyzer" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsDir" Name="Programs">
+        <Directory Id="CompanyDir" Name="Desktop-Tooling">
+          <Directory Id="INSTALLDIR" Name="Perfalyzer" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="MainFeature" Title="Perfalyzer" Level="1">
+      <ComponentGroupRef Id="ProductFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <ComponentGroup Id="ProductFiles" Directory="INSTALLDIR">
+      <Component Id="GuiExe" Guid="470604C9-6AE4-4B4B-8933-69C84E69BE7E">
+        <File Id="GuiExe" Source="$(var.StageDir)\perfalyzer-gui.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="CliExe" Guid="04E5398E-2A3A-49C4-9EE7-814FE27059AD">
+        <File Id="CliExe" Source="$(var.StageDir)\perfalyzer.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="VelloBridge" Guid="FDB8052E-32B9-4265-98F5-9090658C7788">
+        <File Id="VelloBridgeDll" Source="$(var.StageDir)\vello_bridge.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="IconFile" Guid="ADD38933-4E9C-48AE-9201-316435BBE5D3">
+        <File Id="IconFile" Source="$(var.IconFile)" Name="perfalyzer.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="LicenseFile" Guid="6C1F2B7A-9D3E-4A58-B0C4-7E2D5A8F1B36">
+        <File Id="LicenseFile" Source="$(var.StageDir)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Start menu shortcut to the GUI exe. An advertised shortcut's icon comes from the component key file. -->
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="3B9A7C21-5E84-4D0F-A6B3-8C1D2E4F5A67">
+      <Shortcut
+        Id="GuiStartShortcut"
+        Name="Perfalyzer"
+        Description="Perfalyzer - frame-timing and display diagnostics"
+        Target="[INSTALLDIR]perfalyzer-gui.exe"
+        WorkingDirectory="INSTALLDIR"
+        Icon="PerfalyzerIcon" />
+      <RemoveFolder Id="RemoveStartShortcut" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\Desktop-Tooling\Perfalyzer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>

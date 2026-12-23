@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-22
+
+### Added
+
+- **Native desktop GUI (`perfalyzer-gui`):** Added a D + DUI/Dew + tgc window (GLFW + Vello GPU backend) with Recording analysis, PresentMon A/B, System diagnostics, and Environment pages, native open/save dialogs, and drag-and-drop. `dub build -c windowed` builds it; `-c gui-headless` renders pages to PNG for CI and docs.
+- **Windows installer:** Added a per-user WiX MSI (`scripts/build-windows-installer.ps1`, `packaging/wix/Perfalyzer.wxs`) that installs the GUI and CLI to `%LOCALAPPDATA%\Programs\Desktop-Tooling\Perfalyzer` and creates a **Perfalyzer** Start menu shortcut to `perfalyzer-gui.exe` with the Perfalyzer icon. `scripts/inspect-msi.ps1` reads the MSI tables without installing.
+- **App icon:** `perfalyzer-gui.exe` now embeds the Perfalyzer icon (9 sizes) and version info from `assets/windows/perfalyzer-gui.rc`.
+
+### Changed
+
+- **GUI sidebar:** The navigation items are top-aligned and each has an icon (video, chart, activity, monitor). A flexible spacer used to push them to the middle of the bar.
+- **Frame-time graphs:** Both pages now draw the timeline with the shared `dui.chart` LineChart (DUI 0.1.24): axes with round tick values, a y-axis in ms, a legend for A/B, hitch events as vertical severity markers, and a frame-budget line on the recording page.
+- **Light and dark:** `perfalyzer-gui --theme light|dark` picks the theme (used for screenshots).
+
+### Fixed
+
+- **Right-edge clipping:** The content column was as wide as the whole window next to a 220 px sidebar, so cards, the comparison verdict, diagnostics text and the status bar were cut off on the right. It now fills the remaining width, and long verdict, finding, evidence and action text wraps.
+- **Console windows from the GUI:** ffprobe, ffmpeg, and wevtutil now start with `Config.suppressConsole`, so the GUI no longer opens console windows while it analyzes or runs diagnostics.
+- **PresentMon A/B buttons:** Browse A, Browse B, and Analyze are visible again; before, a fixed-width spacer pushed them off the right edge.
+- **Environment page:** long ffprobe/ffmpeg paths wrap instead of running past the card edge.
+
 ## 2026-12-12
 
 - Help comes from prohelp 0.4.1 (DUB `~>0.4.1`): section summaries line up and wrap instead of being cut off, long usage lines wrap with a hanging indent, a docs link that only repeats the repository is hidden, and `?` / `?:i` are not help triggers (use `help`, `-help`, or `-help/i`).

@@ -73,6 +73,35 @@ pnpm install
 pnpm tauri dev
 ```
 
+### Desktop GUI (D + DUI/Dew + tgc)
+
+The native GUI is `perfalyzer-gui`: recording analysis, PresentMon A/B comparison, system diagnostics, and environment checks, with file dialogs and drag-and-drop.
+
+```powershell
+$env:VELLO_BRIDGE_DIR = "Z:\code\github.com\dlang-supplemental\vello-d\vello_bridge\target\release"
+dub build -c windowed --compiler=ldc2 --build=release
+.\bin\perfalyzer-gui.exe                 # open the window
+.\bin\perfalyzer-gui.exe clip.mp4        # open and analyze a recording
+
+# Headless render for CI and docs screenshots
+dub build -c gui-headless --compiler=ldc2
+.\bin\perfalyzer-gui-headless.exe --headless --page diagnostics --screenshot diagnostics.png
+```
+
+### Windows installer (per-user MSI)
+
+```powershell
+pwsh scripts\build-windows-installer.ps1
+# -> dist\Perfalyzer-0.2.0-x64.msi
+
+# Read the MSI tables without installing it
+pwsh scripts\inspect-msi.ps1 dist\Perfalyzer-0.2.0-x64.msi
+```
+
+The MSI installs `perfalyzer-gui.exe`, `perfalyzer.exe`, `vello_bridge.dll`, `perfalyzer.ico`, and `LICENSE.txt` to `%LOCALAPPDATA%\Programs\Desktop-Tooling\Perfalyzer`, and adds a **Perfalyzer** Start menu shortcut that opens `perfalyzer-gui.exe` with the Perfalyzer icon. It installs per user and does not need elevation. `perfalyzer-gui.exe` carries the icon and version info from `assets\windows\perfalyzer-gui.rc`.
+
+The earlier Tauri v2 + SolidJS shell in `apps/desktop` is still in the repo; the D GUI is the desktop app the installer ships.
+
 ## License
 
 MIT

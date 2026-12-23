@@ -16,6 +16,44 @@ dependency "tgc" version="~>0.2.0"
 
 versions "Tgc_default"
 
+configuration "application" {
+    targetType "executable"
+    targetPath "bin"
+    targetName "perfalyzer"
+    mainSourceFile "source/app.d"
+    excludedSourceFiles "source/gui_main.d" "source/perfalyzer_gui/*"
+}
+
+configuration "gui-headless" {
+    targetType "executable"
+    targetPath "bin"
+    targetName "perfalyzer-gui-headless"
+    mainSourceFile "source/gui_main.d"
+    excludedSourceFiles "source/app.d"
+    dependency "dui" version="~>0.2.0"
+    dependency "dew" version="~>0.1.21"
+    versions "DewHeadless"
+}
+
+configuration "windowed" {
+    targetType "executable"
+    targetPath "bin"
+    targetName "perfalyzer-gui"
+    mainSourceFile "source/gui_main.d"
+    excludedSourceFiles "source/app.d"
+    versions "PerfalyzerWindowed"
+    sourceFiles "assets/windows/perfalyzer-gui.res" platform="windows"
+    dependency "dui" version="~>0.2.0"
+    dependency "dew" version="~>0.1.21"
+    subConfiguration "dew" "gpu"
+    dependency "glfw-d" version="~>1.1.2"
+    dependency "vello-d" version="~>0.1.4"
+    lflags "/SUBSYSTEM:WINDOWS" "/ENTRY:wmainCRTStartup" "/LIBPATH:$VELLO_BRIDGE_DIR" platform="windows"
+    libs "vello_bridge" "advapi32" "userenv" "ws2_32" "bcrypt" "ntdll" "kernel32" "shell32" "ole32" "oleaut32" "uuid" "comdlg32" "user32" platform="windows"
+    lflags "-L$VELLO_BRIDGE_DIR" platform="posix"
+    libs "vello_bridge" "pthread" "dl" "m" platform="posix"
+}
+
 subPackage "./libs/core"
 subPackage "./libs/video"
 subPackage "./libs/diagnostics"

@@ -42,7 +42,7 @@ version (Windows) {
     import core.sys.windows.windows;
     import core.sys.windows.tlhelp32;
     import std.windows.registry;
-    import std.process : execute;
+    import std.process : execute, Config;
 
     private struct KnownApp {
         string exeLower;
@@ -262,7 +262,7 @@ version (Windows) {
                 "wevtutil", "qe", "System",
                 `/q:*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and TimeCreated[timediff(@SystemTime) <= 2592000000]]]`,
                 "/c:5", "/f:text"
-            ]);
+            ], null, Config.suppressConsole);
             if (res.status == 0) {
                 string outTrim = res.output.strip();
                 if (outTrim.length == 0) {

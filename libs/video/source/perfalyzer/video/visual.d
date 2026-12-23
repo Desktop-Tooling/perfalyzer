@@ -5,7 +5,7 @@ import std.conv : to;
 import std.exception : enforce;
 import std.format : format;
 import std.math : sqrt;
-import std.process : pipeProcess, Redirect, wait;
+import std.process : pipeProcess, Redirect, wait, Config;
 
 /// Per-frame visual change metrics computed directly in D from decoded grayscale frames.
 struct VisualFrameMetric {
@@ -41,7 +41,7 @@ VisualFrameMetric[] extractVisualMetrics(string ffmpegPath, string videoPath, Vi
         "pipe:1"
     ];
 
-    auto pipes = pipeProcess(cmd, Redirect.stdout | Redirect.stderr);
+    auto pipes = pipeProcess(cmd, Redirect.stdout | Redirect.stderr, null, Config.suppressConsole);
     size_t frameBytes = cast(size_t) opts.width * cast(size_t) opts.height;
     auto prevBuf = new ubyte[frameBytes];
     auto currBuf = new ubyte[frameBytes];
