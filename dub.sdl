@@ -30,8 +30,8 @@ configuration "gui-headless" {
     targetName "perfalyzer-gui-headless"
     mainSourceFile "source/gui_main.d"
     excludedSourceFiles "source/app.d"
-    dependency "dui" version="~>0.2.0"
-    dependency "dew" version="~>0.1.21"
+    dependency "dui" version="~>0.3.0"
+    dependency "dew" version="~>0.1.24"
     versions "DewHeadless"
 }
 
@@ -43,8 +43,8 @@ configuration "windowed" {
     excludedSourceFiles "source/app.d"
     versions "PerfalyzerWindowed"
     sourceFiles "assets/windows/perfalyzer-gui.res" platform="windows"
-    dependency "dui" version="~>0.2.0"
-    dependency "dew" version="~>0.1.21"
+    dependency "dui" version="~>0.3.0"
+    dependency "dew" version="~>0.1.24"
     subConfiguration "dew" "gpu"
     dependency "glfw-d" version="~>1.1.2"
     dependency "vello-d" version="~>0.1.4"
