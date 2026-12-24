@@ -326,6 +326,7 @@ version (PerfalyzerWindowed)
             glfwTerminate();
 
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         enum int winW = 1280;
         enum int winH = 820;
         auto window = glfwCreateWindow(winW, winH, "Perfalyzer \u2014 Frame-Timing & Display Diagnostics", null, null);
@@ -337,6 +338,14 @@ version (PerfalyzerWindowed)
         scope (exit)
             glfwDestroyWindow(window);
 
+        const initialMode = darkTheme ? ThemeMode.dark : ThemeMode.light;
+        const initialTheme = darkTheme ? Theme.dark() : Theme.light();
+        version (Windows)
+        {
+            HWND initialHwnd = glfwGetWin32Window(window);
+            syncNativeWindowFrame(cast(void*) initialHwnd, initialMode, initialTheme.tokens.colors);
+        }
+
         auto gpu = new VelloRenderBackend();
         if (!attachVelloBackend(gpu, window, winW, winH))
         {
@@ -345,6 +354,7 @@ version (PerfalyzerWindowed)
         }
         scope (exit)
             gpu.shutdown();
+        gpu.setBackgroundColor(initialTheme.tokens.colors.windowBackground);
 
         PerfalyzerGuiSession session;
         session.model.page = page;
@@ -366,19 +376,27 @@ version (PerfalyzerWindowed)
         glfwSetScrollCallback(window, cast(GLFWscrollfun) &scrollThunk);
 
         DuiApp app;
-        app.theme.reset(darkTheme ? ThemeMode.dark : ThemeMode.light);
+        app.theme.reset(initialMode);
         bindPerfalyzerStates(app, session);
         app.init((ref UiBuilder ui) { return buildPerfalyzerRoot(session); }, gpu);
-        app.theme.reset(darkTheme ? ThemeMode.dark : ThemeMode.light);
+        app.theme.reset(initialMode);
 
         {
             int fbW, fbH;
             glfwGetFramebufferSize(window, &fbW, &fbH);
+            if (fbW <= 0 || fbH <= 0)
+            {
+                fbW = winW;
+                fbH = winH;
+            }
             float sx, sy;
             glfwGetWindowContentScale(window, &sx, &sy);
             app.dew.syncFromFramebuffer(fbW, fbH, ScaleFactor(sx, sy));
         }
         renderPerfalyzerFrame(app, session);
+        glfwShowWindow(window);
+        version (Windows)
+            syncNativeWindowFrame(session.hwnd, app.theme);
 
         import std.datetime.stopwatch : StopWatch, AutoStart;
         auto clock = StopWatch(AutoStart.yes);

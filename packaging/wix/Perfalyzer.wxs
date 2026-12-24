@@ -16,7 +16,7 @@
     UpgradeCode="F6EB5EFD-4E53-4CA1-AC0F-84C9218C21A7"
     Scope="perUser">
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Perfalyzer is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Perfalyzer is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="PerfalyzerIcon" SourceFile="$(var.IconFile)" />

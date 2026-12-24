@@ -108,18 +108,7 @@ private ColorRgba findingColor(FindingSeverity v) @safe nothrow @nogc
     }
 }
 
-/// Sidebar item: icon plus label, selected state shown by the list-row surface.
-private Widget navButton(const(IconGlyph)* glyph, string label, bool active, void delegate() @safe cb) @trusted
-{
-    auto row = HStack(
-        Icon(glyph, 16).width(16).height(16),
-        Label(label, active ? LabelStyle.headline : LabelStyle.body)
-    ).spacing(10).paddingXY(12, 0).width(Length.percent(100)).height(36)
-        .alignItems(AlignItems.Center).focusable(true).touchFriendly(true)
-        .cursor(CursorShape.Pointer).onClick(cb);
-    return hintSurface(row, active ? SurfaceRole.listRowSelected : SurfaceRole.listRow, false, 8f);
-}
-
+/// Sidebar navigation uses `dui.Sidebar(SidebarItem[], ...)` so each row captures its index safely.
 private Widget statCard(string label, string value, string detail = null) @safe
 {
     return MetricStatCard(label, value, detail).flexGrow(1).minWidth(0).clipContent(true);
@@ -130,30 +119,36 @@ Widget buildPerfalyzerRoot(ref PerfalyzerGuiSession s) @trusted
     auto sp = &s;
     auto m = s.model;
 
-    Widget[] nav = [
-        Label("PERFALYZER", LabelStyle.title3).height(26),
-        Label("Frame-timing & display diagnostics", LabelStyle.caption).height(16),
-        Container().height(10),
+    SidebarItem[4] navItems = [
+        SidebarItem(lucideVideo(), "Recording analysis"),
+        SidebarItem(lucideChartLine(), "PresentMon A/B"),
+        SidebarItem(lucideActivity(), "System diagnostics"),
+        SidebarItem(lucideMonitor(), "Environment"),
     ];
-    const(IconGlyph)*[4] navIcons = [lucideVideo(), lucideChartLine(), lucideActivity(), lucideMonitor()];
-    static immutable string[4] labels = ["Recording analysis", "PresentMon A/B", "System diagnostics", "Environment"];
-    foreach (i, lab; labels)
-    {
-        const idx = cast(GuiPage) i;
-        nav ~= navButton(navIcons[i], lab, m.page == idx, () @trusted {
-            sp.model.page = idx;
-            if (idx == GuiPage.environment && !sp.model.envDone)
+    auto sidebar = Sidebar(
+        navItems[],
+        cast(size_t) m.page,
+        (size_t idx) @trusted {
+            const nextPage = cast(GuiPage) idx;
+            sp.model.page = nextPage;
+            if (nextPage == GuiPage.environment && !sp.model.envDone)
                 sp.model.probeEnv();
             sp.bump();
-        });
-    }
-    nav ~= Spacer();
-    nav ~= Label("D + DUI / Dew + tgc", LabelStyle.caption).height(16);
-    nav ~= Label("v" ~ GUI_VERSION, LabelStyle.caption).height(16);
-
-    auto sidebar = hintSurface(
-        VStack(nav).spacing(6).justifyContent(JustifyContent.Start).padding(14).width(220).height(Length.percent(100)).alignItems(AlignItems.Stretch),
-        SurfaceRole.muted);
+        },
+        220f,
+        [
+            Label("PERFALYZER", LabelStyle.title3).height(26),
+            Label("Frame-timing & display diagnostics", LabelStyle.caption).height(16),
+            Container().height(10),
+        ],
+        [
+            Label("D + DUI / Dew + tgc", LabelStyle.caption).height(16),
+            Label("v" ~ GUI_VERSION, LabelStyle.caption).height(16),
+        ],
+        36f,
+        6f,
+        14f,
+    );
 
     Widget page;
     final switch (m.page)
@@ -483,4 +478,42 @@ void renderPerfalyzerFrame(ref DuiApp app, ref PerfalyzerGuiSession s) @trusted
     app.dew.list.applyContentScale(app.dew.contentScale);
     if (app.dew.backend !is null)
         app.dew.backend.present(app.dew.list, cast(uint) app.dew.physicalWidth, cast(uint) app.dew.physicalHeight);
+}
+
+unittest
+{
+    import std.algorithm : sort;
+
+    static struct RowBox
+    {
+        float cx, cy, y;
+    }
+
+    PerfalyzerGuiSession s;
+    DuiApp app;
+    bindPerfalyzerStates(app, s);
+    app.init((ref UiBuilder ui) { return buildPerfalyzerRoot(s); }, new SoftwareBackend(1280, 820));
+    app.theme.reset(ThemeMode.dark);
+    app.dew.resize(1280, 820);
+    app.frame();
+
+    RowBox[] collectNavRows(ref NodeStore store)
+    {
+        RowBox[] rows;
+        foreach (ref n; store.nodes)
+        {
+            if (n.kind == NodeKind.HStack && n.onClick !is null && n.x < 220 && n.w > 100 && n.h >= 32)
+                rows ~= RowBox(n.x + n.w * 0.5f, n.y + n.h * 0.5f, n.y);
+        }
+        rows.sort!((a, b) => a.y < b.y);
+        return rows;
+    }
+
+    foreach (size_t i; 0 .. 4)
+    {
+        auto rows = collectNavRows(app.dew.ui.store);
+        assert(rows.length == 4, "Expected 4 sidebar nav rows");
+        assert(app.tap(rows[i].cx, rows[i].cy));
+        assert(s.model.page == cast(GuiPage) i);
+    }
 }

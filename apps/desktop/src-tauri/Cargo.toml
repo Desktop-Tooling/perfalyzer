@@ -1,6 +1,6 @@
 [package]
 name = "perfalyzer-desktop"
-version = "0.1.1"
+version = "0.2.0"
 description = "Perfalyzer Desktop GUI (Tauri v2 shell over native D perfalyzer engine)"
 authors = ["Desktop-Tooling"]
 edition = "2021"

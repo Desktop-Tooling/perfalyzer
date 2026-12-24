@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-12-24)
+
+### Fixed
+
+- **Dark-mode window border and title bar (Windows):** Synced DWM non-client frame attributes (`DWMWA_USE_IMMERSIVE_DARK_MODE`, `DWMWA_CAPTION_COLOR`, `DWMWA_BORDER_COLOR`, `DWMWA_TEXT_COLOR`) via `dui.window.frame_chrome.syncNativeWindowFrame` before showing the native window, and set `theme: "Dark"` in the Tauri window config.
+- **Left sidebar always selecting the last item:** Upgraded to `dui` `0.4.1` and migrated the sidebar to `dui.Sidebar(SidebarItem[], ...)` so each row captures its own index safely instead of sharing a `foreach` closure variable.
+
 ## 2026-12-22
 
 ### Added
