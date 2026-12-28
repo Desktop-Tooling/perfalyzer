@@ -3,14 +3,17 @@ module perfalyzer_gui.host;
 
 import core.thread : Thread;
 import core.time : msecs;
-import std.file : exists, mkdirRecurse, write;
-import std.path : dirName;
+import std.file : exists, mkdirRecurse, thisExePath, write;
+import std.path : buildPath, dirName;
 import std.stdio : stderr, writeln;
-import std.string : toLower;
 
+import app_essentials : AppEssentials, BuildInfo, openPathExternal;
 import dew;
 import dui;
+import dui.window.file_dialog : FileDialogFilter, openFileDialog, saveFileDialog;
+import dui.window.icon_apply : applyWindowIconFromResource;
 
+import perfalyzer_gui.config;
 import perfalyzer_gui.model;
 import perfalyzer_gui.ui;
 
@@ -19,78 +22,174 @@ version (Windows)
     import core.sys.windows.windows;
 }
 
-/// Native open/save file dialogs (Windows). Returns "" when cancelled or unsupported.
-string pickOpenFile(void* hwnd, string title, string filter) @trusted
+private static immutable FileDialogFilter[] videoFilters = [
+    FileDialogFilter("Video recordings", "*.mp4;*.mkv;*.mov;*.avi;*.webm;*.ts"),
+    FileDialogFilter("All files", "*.*"),
+];
+
+private static immutable FileDialogFilter[] csvFilters = [
+    FileDialogFilter("PresentMon CSV", "*.csv"),
+    FileDialogFilter("All files", "*.*"),
+];
+
+private static immutable FileDialogFilter[] mdFilters = [
+    FileDialogFilter("Markdown report", "*.md"),
+    FileDialogFilter("All files", "*.*"),
+];
+
+private bool resolveDarkMode(string themePref, string themeOverride) @trusted
 {
-    version (Windows)
-    {
-        import core.sys.windows.commdlg : GetOpenFileNameW, OPENFILENAMEW, OFN_FILEMUSTEXIST, OFN_PATHMUSTEXIST, OFN_EXPLORER;
-        import std.utf : toUTF16z, toUTF8;
-        wchar[4096] buf;
-        buf[0] = 0;
-        OPENFILENAMEW ofn;
-        ofn.lStructSize = OPENFILENAMEW.sizeof;
-        ofn.hwndOwner = cast(HWND) hwnd;
-        ofn.lpstrFilter = filter.toUTF16z;
-        ofn.lpstrFile = buf.ptr;
-        ofn.nMaxFile = buf.length;
-        ofn.lpstrTitle = title.toUTF16z;
-        ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_EXPLORER;
-        if (GetOpenFileNameW(&ofn))
-        {
-            size_t n = 0;
-            while (n < buf.length && buf[n] != 0)
-                n++;
-            return toUTF8(buf[0 .. n]);
-        }
-        return "";
-    }
-    else
-        return "";
+    if (themeOverride == "light")
+        return false;
+    if (themeOverride == "dark")
+        return true;
+    if (themePref == "light")
+        return false;
+    if (themePref == "system")
+        return systemPrefersDark();
+    return true;
 }
 
-string pickSaveFile(void* hwnd, string title, string filter, string defaultName) @trusted
+private AppEssentials createAppEssentials(in PerfalyzerConfig cfg) @trusted
 {
-    version (Windows)
-    {
-        import core.sys.windows.commdlg : GetSaveFileNameW, OPENFILENAMEW, OFN_OVERWRITEPROMPT, OFN_PATHMUSTEXIST, OFN_EXPLORER;
-        import std.utf : toUTF16z, toUTF8, toUTF16;
-        wchar[4096] buf;
-        buf[] = 0;
-        auto dn = defaultName.toUTF16;
-        if (dn.length < buf.length)
-            buf[0 .. dn.length] = dn[];
-        OPENFILENAMEW ofn;
-        ofn.lStructSize = OPENFILENAMEW.sizeof;
-        ofn.hwndOwner = cast(HWND) hwnd;
-        ofn.lpstrFilter = filter.toUTF16z;
-        ofn.lpstrFile = buf.ptr;
-        ofn.nMaxFile = buf.length;
-        ofn.lpstrTitle = title.toUTF16z;
-        ofn.lpstrDefExt = "md"w.ptr;
-        ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_EXPLORER;
-        if (GetSaveFileNameW(&ofn))
-        {
-            size_t n = 0;
-            while (n < buf.length && buf[n] != 0)
-                n++;
-            return toUTF8(buf[0 .. n]);
-        }
-        return "";
-    }
-    else
-        return "";
+    BuildInfo bi;
+    bi.appId = "perfalyzer";
+    bi.appName = "Perfalyzer";
+    bi.appVersion = GUI_VERSION;
+    bi.buildId = GUI_VERSION;
+    bi.toolkit = "D + DUI/Dew (Vello GPU)";
+    bi.repoSlug = "Desktop-Tooling/perfalyzer";
+    bi.wingetId = "DesktopTooling.Perfalyzer";
+    bi.homepageUrl = "https://github.com/Desktop-Tooling/perfalyzer";
+    bi.issuesUrl = "https://github.com/Desktop-Tooling/perfalyzer/issues";
+    bi.logsDir = defaultPerfalyzerLogsDir();
+    bi.configDir = defaultPerfalyzerDataDir();
+    bi.dataDir = defaultPerfalyzerDataDir();
+    auto ae = new AppEssentials(bi, cfg.verboseLogging);
+    ae.setAutoCheck(cfg.autoCheckUpdates);
+    return ae;
 }
 
-enum videoFilter = "Video recordings\0*.mp4;*.mkv;*.mov;*.avi;*.webm;*.ts\0All files\0*.*\0\0";
-enum csvFilter = "PresentMon CSV\0*.csv\0All files\0*.*\0\0";
-enum mdFilter = "Markdown report\0*.md\0All files\0*.*\0\0";
+private void wireEssentials(ref PerfalyzerGuiSession s, AppEssentials ae, ref DuiApp* appPtrRef) @trusted
+{
+    auto sp = &s;
+    auto aep = ae;
+
+    s.updatesModelProvider = () @trusted {
+        auto snap = aep.snapshot();
+        UpdatesDiagnosticsModel m;
+        m.appName = snap.appName;
+        m.currentVersion = snap.currentVersion;
+        m.buildId = snap.buildId;
+        m.installChannel = snap.installChannel;
+        m.updatePolicy = snap.updatePolicy;
+        m.updateStatus = snap.updateStatus;
+        m.statusMessage = snap.statusMessage;
+        m.latestVersion = snap.latestVersion;
+        m.managedCommand = snap.managedCommand;
+        m.releaseNotesUrl = snap.releaseNotesUrl;
+        m.canApply = snap.canApply;
+        m.busy = snap.busy;
+        m.osVersion = snap.osVersion;
+        m.toolkit = snap.toolkit;
+        m.daemonStatus = snap.daemonStatus;
+        m.configDir = snap.configDir;
+        m.dataDir = snap.dataDir;
+        m.executablePath = snap.executablePath;
+        m.logFilePath = snap.logFilePath;
+        m.logsDir = snap.logsDir;
+        return m;
+    };
+
+    s.onCheckForUpdates = () @trusted {
+        sp.model.statusLine = "Checking for Perfalyzer updates\u2026";
+        auto t = new Thread({
+            auto snap = aep.checkForUpdates();
+            sp.model.statusLine = snap.statusMessage;
+            sp.model.markDirty();
+        });
+        t.isDaemon = true;
+        t.start();
+    };
+
+    s.onInstallUpdate = () @trusted {
+        sp.model.statusLine = "Downloading and verifying update\u2026";
+        auto t = new Thread({
+            auto snap = aep.installUpdate();
+            sp.model.statusLine = snap.statusMessage;
+            sp.model.markDirty();
+        });
+        t.isDaemon = true;
+        t.start();
+    };
+
+    s.onCopyDebugInfo = () @trusted {
+        const ok = aep.copyDebugInfo();
+        sp.model.statusLine = ok ? "Copied redacted debug info to clipboard." : "Could not copy debug info to clipboard.";
+        sp.bump();
+    };
+
+    s.onExportDebugDump = () @trusted {
+        auto dest = saveFileDialog(sp.hwnd, "Export redacted debug dump",
+            "perfalyzer-debug-dump.md", mdFilters, "md");
+        if (!dest.length)
+            return;
+        try
+        {
+            auto written = aep.exportDebugDumpFile(dest);
+            sp.model.statusLine = "Exported debug dump to " ~ written;
+        }
+        catch (Exception e)
+        {
+            sp.model.statusLine = "Debug dump export failed: " ~ e.msg;
+        }
+        sp.bump();
+    };
+
+    s.onOpenLogFile = () @trusted {
+        if (!aep.openLogFile())
+            sp.model.statusLine = "Log file is not available yet: " ~ aep.logger.logFilePath;
+        sp.bump();
+    };
+
+    s.onOpenLogsFolder = () @trusted {
+        if (!aep.openLogsFolder())
+            sp.model.statusLine = "Could not open logs folder: " ~ aep.logsDir;
+        sp.bump();
+    };
+
+    s.onOpenUrl = (string url) @trusted {
+        if (!url.length)
+            return;
+        if (!openPathExternal(url))
+            sp.model.statusLine = "Could not open URL: " ~ url;
+        sp.bump();
+    };
+
+    s.onAutoCheckChanged = (bool enabled) @trusted {
+        aep.setAutoCheck(enabled);
+    };
+
+    s.onVerboseLoggingChanged = (bool enabled) @trusted {
+        aep.setVerboseLogging(enabled);
+    };
+
+    s.onThemePrefChanged = (string pref) @trusted {
+        const dark = resolveDarkMode(pref, "");
+        sp.resolvedDarkMode = dark;
+        if (appPtrRef !is null)
+        {
+            appPtrRef.theme.setMode(dark ? ThemeMode.dark : ThemeMode.light);
+            appPtrRef.requestRebuild();
+        }
+    };
+}
 
 void wireDialogs(ref PerfalyzerGuiSession s) @trusted
 {
     auto sp = &s;
     s.onBrowseVideo = () @trusted {
-        auto p = pickOpenFile(sp.hwnd, "Choose a screen recording", videoFilter);
+        auto p = openFileDialog(sp.hwnd, "Choose a screen recording", videoFilters);
         if (p.length)
         {
             sp.model.videoPath = p;
@@ -99,13 +198,13 @@ void wireDialogs(ref PerfalyzerGuiSession s) @trusted
         sp.bump();
     };
     s.onBrowsePmA = () @trusted {
-        auto p = pickOpenFile(sp.hwnd, "Choose the baseline PresentMon CSV", csvFilter);
+        auto p = openFileDialog(sp.hwnd, "Choose the baseline PresentMon CSV", csvFilters);
         if (p.length)
             sp.model.pmPathA = p;
         sp.bump();
     };
     s.onBrowsePmB = () @trusted {
-        auto p = pickOpenFile(sp.hwnd, "Choose the comparison PresentMon CSV", csvFilter);
+        auto p = openFileDialog(sp.hwnd, "Choose the comparison PresentMon CSV", csvFilters);
         if (p.length)
             sp.model.pmPathB = p;
         sp.bump();
@@ -113,7 +212,8 @@ void wireDialogs(ref PerfalyzerGuiSession s) @trusted
     s.onSaveReport = () @trusted {
         if (!sp.model.videoDone)
             return;
-        auto p = pickSaveFile(sp.hwnd, "Save recording analysis report", mdFilter, "perfalyzer-report.md");
+        auto p = saveFileDialog(sp.hwnd, "Save recording analysis report",
+            "perfalyzer-report.md", mdFilters, "md");
         if (p.length)
             sp.model.saveVideoMarkdown(p);
         sp.bump();
@@ -154,11 +254,27 @@ void waitForJobs(ref PerfalyzerGuiSession s, int timeoutMs = 600_000) @trusted
 }
 
 /// Render one page with the software backend and write a PNG. Used by CI and docs screenshots.
-int runHeadless(string screenshotPath, GuiPage page, string input, string pmB, bool runDiag, bool darkTheme = true) @trusted
+int runHeadless(string screenshotPath, GuiPage page, string input, string pmB, bool runDiag,
+    string themeOverride = "", string settingsCategory = "") @trusted
 {
+    auto cfg = loadPerfalyzerConfig();
+    const darkTheme = resolveDarkMode(cfg.theme, themeOverride);
+    auto ae = createAppEssentials(cfg);
+
     PerfalyzerGuiSession s;
+    s.initFromConfig(cfg, darkTheme);
+    if (settingsCategory.length)
+        s.settingsState.selectCategory(settingsCategory);
     s.model.page = page;
     wireDialogs(s);
+
+    enum uint W = 1280;
+    enum uint H = 820;
+    auto backend = new SoftwareBackend(W, H);
+    DuiApp app;
+    DuiApp* appPtr = &app;
+    wireEssentials(s, ae, appPtr);
+
     if (input.length)
         openInputPath(s, input);
     if (pmB.length)
@@ -172,10 +288,6 @@ int runHeadless(string screenshotPath, GuiPage page, string input, string pmB, b
         s.model.probeEnv();
     waitForJobs(s);
 
-    enum uint W = 1280;
-    enum uint H = 820;
-    auto backend = new SoftwareBackend(W, H);
-    DuiApp app;
     app.theme.reset(darkTheme ? ThemeMode.dark : ThemeMode.light);
     bindPerfalyzerStates(app, s);
     app.init((ref UiBuilder ui) { return buildPerfalyzerRoot(s); }, backend);
@@ -264,6 +376,7 @@ version (PerfalyzerWindowed)
         case GLFW_KEY_END: return "End";
         case GLFW_KEY_PAGE_UP: return "PageUp";
         case GLFW_KEY_PAGE_DOWN: return "PageDown";
+        case GLFW_KEY_COMMA: return ",";
         default: return "";
         }
     }
@@ -277,7 +390,6 @@ version (PerfalyzerWindowed)
             auto name = glfwKeyName(key);
             if (name.length == 0)
             {
-                // Ctrl shortcuts (select all, copy, paste, undo) arrive as control keys.
                 if ((mods & GLFW_MOD_CONTROL) && key >= GLFW_KEY_A && key <= GLFW_KEY_Z)
                     name = [cast(char) ('a' + (key - GLFW_KEY_A))];
                 else
@@ -315,7 +427,8 @@ version (PerfalyzerWindowed)
     }
 
     /// Run the window. When screenshotPath is set, capture the GPU frame after settleMs and exit.
-    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag, string pmB = "", bool darkTheme = true) @trusted
+    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag,
+        string pmB = "", string themeOverride = "", bool explicitPage = false, string settingsCategory = "") @trusted
     {
         if (!glfwInit())
         {
@@ -324,6 +437,10 @@ version (PerfalyzerWindowed)
         }
         scope (exit)
             glfwTerminate();
+
+        auto cfg = loadPerfalyzerConfig();
+        const darkTheme = resolveDarkMode(cfg.theme, themeOverride);
+        auto ae = createAppEssentials(cfg);
 
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
@@ -343,6 +460,8 @@ version (PerfalyzerWindowed)
         version (Windows)
         {
             HWND initialHwnd = glfwGetWin32Window(window);
+            applyWindowIconFromResource(cast(void*) initialHwnd, 1,
+                buildPath(dirName(thisExePath()), "perfalyzer.ico"));
             syncNativeWindowFrame(cast(void*) initialHwnd, initialMode, initialTheme.tokens.colors);
         }
 
@@ -357,10 +476,29 @@ version (PerfalyzerWindowed)
         gpu.setBackgroundColor(initialTheme.tokens.colors.windowBackground);
 
         PerfalyzerGuiSession session;
+        session.initFromConfig(cfg, darkTheme);
+        if (settingsCategory.length)
+            session.settingsState.selectCategory(settingsCategory);
         session.model.page = page;
         version (Windows)
             session.hwnd = cast(void*) glfwGetWin32Window(window);
         wireDialogs(session);
+
+        // One-shot post-update What's new trigger (interactive launches only; never pops on first install).
+        if (screenshotPath.length == 0)
+        {
+            const prevVer = cfg.lastSeenChangelogVersion;
+            if (!explicitPage && input.length == 0 && prevVer.length && prevVer != GUI_VERSION && cfg.showWhatsNewAfterUpdate)
+            {
+                session.openSettings("whats-new");
+            }
+            if (prevVer != GUI_VERSION)
+            {
+                session.config.lastSeenChangelogVersion = GUI_VERSION;
+                session.persistConfig();
+            }
+        }
+
         if (pmB.length)
             session.model.pmPathB = pmB;
         if (input.length)
@@ -376,6 +514,8 @@ version (PerfalyzerWindowed)
         glfwSetScrollCallback(window, cast(GLFWscrollfun) &scrollThunk);
 
         DuiApp app;
+        DuiApp* appPtr = &app;
+        wireEssentials(session, ae, appPtr);
         app.theme.reset(initialMode);
         bindPerfalyzerStates(app, session);
         app.init((ref UiBuilder ui) { return buildPerfalyzerRoot(session); }, gpu);
@@ -398,11 +538,16 @@ version (PerfalyzerWindowed)
         version (Windows)
             syncNativeWindowFrame(session.hwnd, app.theme);
 
+        // Optional background startup update check (interactive launches only).
+        if (screenshotPath.length == 0 && cfg.autoCheckUpdates)
+            session.onCheckForUpdates();
+
         import std.datetime.stopwatch : StopWatch, AutoStart;
         auto clock = StopWatch(AutoStart.yes);
         bool captured = false;
         int exitCode = 0;
 
+        ThemeMode lastSyncedMode = initialMode;
         bool mouseWasDown;
         double lastMx = -1, lastMy = -1;
         while (!glfwWindowShouldClose(window))
@@ -417,7 +562,27 @@ version (PerfalyzerWindowed)
                 app.requestRebuild();
             }
             foreach (k; gPendingKeys)
+            {
+                if (k.ctrl && !k.alt && !k.shift && k.key == ",")
+                {
+                    session.openSettings();
+                    app.requestRebuild();
+                    continue;
+                }
+                if (session.model.page == GuiPage.settings
+                    && handleSettingsHotkeys(k, session.settingsState, (string fk) @safe {
+                        appPtr.dew.pointers.focusedKey = fk.idup;
+                        appPtr.dew.restoreFocus();
+                    }, () @safe {
+                        session.model.page = session.previousPage == GuiPage.settings ? GuiPage.recording : session.previousPage;
+                        session.bump();
+                    }))
+                {
+                    app.requestRebuild();
+                    continue;
+                }
                 app.key(k);
+            }
             gPendingKeys = null;
             foreach (t; gPendingText)
             {
@@ -436,6 +601,15 @@ version (PerfalyzerWindowed)
             }
             if (session.model.takeDirty())
                 app.requestRebuild();
+
+            if (app.theme.mode != lastSyncedMode)
+            {
+                lastSyncedMode = app.theme.mode;
+                session.resolvedDarkMode = (lastSyncedMode == ThemeMode.dark);
+                gpu.setBackgroundColor(app.theme.targetTokens().colors.windowBackground);
+                version (Windows)
+                    syncNativeWindowFrame(session.hwnd, app.theme);
+            }
 
             int fbW, fbH;
             glfwGetFramebufferSize(window, &fbW, &fbH);
@@ -499,9 +673,10 @@ version (PerfalyzerWindowed)
 }
 else
 {
-    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag, string pmB = "", bool darkTheme = true) @trusted
+    int runWindowedApp(string input, GuiPage page, string screenshotPath, int settleMs, bool runDiag,
+        string pmB = "", string themeOverride = "", bool explicitPage = false, string settingsCategory = "") @trusted
     {
         stderr.writeln("Built without GPU windowing (use dub build -c windowed). Running headless check.");
-        return runHeadless(screenshotPath, page, input, pmB, runDiag, darkTheme);
+        return runHeadless(screenshotPath, page, input, pmB, runDiag, themeOverride, settingsCategory);
     }
 }

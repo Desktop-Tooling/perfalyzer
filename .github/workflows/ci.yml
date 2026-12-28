@@ -27,6 +27,7 @@ jobs:
         run: |
           dub test :core --compiler="$DC"
           dub test :video --compiler="$DC"
+          dub test -c gui-headless --compiler="$DC"
       - name: Build CLI release
         shell: bash
         run: dub build --compiler="$DC" --build=release

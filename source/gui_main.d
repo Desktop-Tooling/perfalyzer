@@ -18,7 +18,9 @@ int main(string[] args)
     string input;
     string pmB;
     bool runDiag = false;
-    bool darkTheme = true;
+    string themeOverride;
+    string settingsCategory;
+    bool explicitPage = false;
     int settleMs = 2500;
     GuiPage page = GuiPage.recording;
 
@@ -34,17 +36,21 @@ int main(string[] args)
         else if (a == "--diagnose")
             runDiag = true;
         else if (a == "--theme" && i + 1 < args.length)
-            darkTheme = args[++i] != "light";
+            themeOverride = args[++i];
+        else if (a == "--settings-cat" && i + 1 < args.length)
+            settingsCategory = args[++i];
         else if (a == "--settle-ms" && i + 1 < args.length)
             settleMs = to!int(args[++i]);
         else if (a == "--page" && i + 1 < args.length)
         {
+            explicitPage = true;
             switch (args[++i])
             {
             case "recording": page = GuiPage.recording; break;
             case "presentmon": page = GuiPage.presentMon; break;
             case "diagnostics": page = GuiPage.diagnostics; break;
             case "environment": page = GuiPage.environment; break;
+            case "settings": page = GuiPage.settings; break;
             default: break;
             }
         }
@@ -56,10 +62,10 @@ int main(string[] args)
         else if (a == "--help" || a == "-h" || a == "help" || a == "?")
         {
             writeln("perfalyzer-gui ", GUI_VERSION, " - Perfalyzer desktop GUI (D + DUI/Dew + tgc)");
-            writeln("Usage: perfalyzer-gui [file] [--page recording|presentmon|diagnostics|environment]");
-            writeln("       perfalyzer-gui --headless [--screenshot out.png] [--page ...] [file]");
+            writeln("Usage: perfalyzer-gui [file] [--page recording|presentmon|diagnostics|environment|settings]");
+            writeln("       perfalyzer-gui --headless [--screenshot out.png] [--page ...] [--settings-cat ...] [file]");
             writeln("       perfalyzer-gui --screenshot out.png [--settle-ms 2500]   (windowed build: opens, captures, exits)");
-            writeln("Options: --presentmon-b <csv>  --diagnose  --theme light|dark  --version");
+            writeln("Options: --presentmon-b <csv>  --diagnose  --theme light|dark  --settings-cat <id>  --version");
             return 0;
         }
         else if (!a.startsWith("-") && input.length == 0)
@@ -72,6 +78,6 @@ int main(string[] args)
     }
 
     if (headless)
-        return runHeadless(screenshot, page, input, pmB, runDiag, darkTheme);
-    return runWindowedApp(input, page, screenshot, settleMs, runDiag, pmB, darkTheme);
+        return runHeadless(screenshot, page, input, pmB, runDiag, themeOverride, settingsCategory);
+    return runWindowedApp(input, page, screenshot, settleMs, runDiag, pmB, themeOverride, explicitPage, settingsCategory);
 }

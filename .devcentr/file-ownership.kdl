@@ -1,0 +1,22 @@
+file-ownership {
+  app "perfalyzer"
+  display-name "Perfalyzer"
+  config "%LOCALAPPDATA%\\Desktop-Tooling\\Perfalyzer\\config.kdl" platform="windows" {
+    owner "user"
+    format "kdl"
+    description "Perfalyzer desktop GUI preferences (theme, default game FPS, What's new state, updates, verbose logging)."
+  }
+  config "~/.config/perfalyzer/config.kdl" platform="posix" {
+    owner "user"
+    format "kdl"
+    description "Perfalyzer desktop GUI preferences (theme, default game FPS, What's new state, updates, verbose logging)."
+  }
+  logs "%LOCALAPPDATA%\\Desktop-Tooling\\Perfalyzer\\logs" platform="windows" {
+    owner "app"
+    description "Rotating application diagnostic logs and exported redacted debug dumps."
+  }
+  logs "~/.local/state/perfalyzer/logs" platform="posix" {
+    owner "app"
+    description "Rotating application diagnostic logs and exported redacted debug dumps."
+  }
+}

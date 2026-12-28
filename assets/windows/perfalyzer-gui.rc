@@ -2,10 +2,11 @@
 // scripts\build-windows-installer.ps1 compiles this with rc.exe and links/stamps it.
 
 1 ICON "..\\perfalyzer.ico"
+GLFW_ICON ICON "..\\perfalyzer.ico"
 
 1 VERSIONINFO
- FILEVERSION    0,2,1,0
- PRODUCTVERSION 0,2,1,0
+ FILEVERSION    0,3,0,0
+ PRODUCTVERSION 0,3,0,0
  FILEOS         0x40004L
  FILETYPE       0x1L
 BEGIN
@@ -15,12 +16,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Desktop-Tooling"
             VALUE "FileDescription",  "Perfalyzer - frame-timing and display diagnostics"
-            VALUE "FileVersion",      "0.2.1"
+            VALUE "FileVersion",      "0.3.0"
             VALUE "InternalName",     "perfalyzer-gui"
             VALUE "LegalCopyright",   "Copyright (c) Desktop-Tooling"
             VALUE "OriginalFilename", "perfalyzer-gui.exe"
             VALUE "ProductName",      "Perfalyzer"
-            VALUE "ProductVersion",   "0.2.1"
+            VALUE "ProductVersion",   "0.3.0"
         END
     END
     BLOCK "VarFileInfo"

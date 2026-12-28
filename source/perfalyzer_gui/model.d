@@ -20,6 +20,7 @@ enum GuiPage : size_t
     presentMon = 1,
     diagnostics = 2,
     environment = 3,
+    settings = 4,
 }
 
 /// One point of a frame-time chart: x is seconds, y is milliseconds.

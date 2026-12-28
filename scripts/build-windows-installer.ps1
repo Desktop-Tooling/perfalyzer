@@ -20,7 +20,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.2.1",
+    [string]$Version = "0.3.0",
     [switch]$SkipBuild,
     [string]$VelloBridgeDir = $(if ($env:VELLO_BRIDGE_DIR) { $env:VELLO_BRIDGE_DIR } else { "Z:\code\github.com\dlang-supplemental\vello-d\vello_bridge\target\release" })
 )

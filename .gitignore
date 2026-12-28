@@ -12,6 +12,8 @@
 !/help.kdl
 !/.github/
 !/.github/**
+!/.devcentr/
+!/.devcentr/**
 !/docs/
 !/docs/**
 !/scripts/

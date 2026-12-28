@@ -14,16 +14,31 @@ import dui;
 
 import perfalyzer.core;
 import perfalyzer.diagnostics;
+import perfalyzer_gui.config;
 import perfalyzer_gui.model;
+import perfalyzer_gui.settings_view;
 
-enum string GUI_VERSION = "0.2.1";
+enum string GUI_VERSION = "0.3.0";
 
 struct PerfalyzerGuiSession
 {
     PerfalyzerGuiModel model = new PerfalyzerGuiModel();
+    GuiPage previousPage = GuiPage.recording;
+    PerfalyzerConfig config;
+    string configPathOverride;
+    bool resolvedDarkMode = true;
+
+    SettingsShellState settingsState;
     State!int tick = State!int(0);
     State!float diagScroll = State!float(0);
     State!float eventScroll = State!float(0);
+    State!string defaultGameFpsState = State!string("144");
+    State!bool showWhatsNewState = State!bool(true);
+    State!bool autoCheckUpdatesState = State!bool(true);
+    State!bool verboseLoggingState = State!bool(false);
+    private bool lastAutoCheckUpdates = true;
+    private bool lastVerboseLogging = false;
+
     void* hwnd; /// native window handle for dialogs (Windows)
 
     void delegate() @safe onBrowseVideo;
@@ -31,9 +46,105 @@ struct PerfalyzerGuiSession
     void delegate() @safe onBrowsePmB;
     void delegate() @safe onSaveReport;
 
+    // AppEssentials / Settings actions
+    UpdatesDiagnosticsModel delegate() @safe updatesModelProvider;
+    void delegate() @safe onCheckForUpdates;
+    void delegate() @safe onInstallUpdate;
+    void delegate() @safe onCopyDebugInfo;
+    void delegate() @safe onExportDebugDump;
+    void delegate() @safe onOpenLogFile;
+    void delegate() @safe onOpenLogsFolder;
+    void delegate(string url) @safe onOpenUrl;
+    void delegate(bool enabled) @safe onAutoCheckChanged;
+    void delegate(bool enabled) @safe onVerboseLoggingChanged;
+    void delegate(string themePref) @safe onThemePrefChanged;
+
     void bump() @safe
     {
         tick = tick.value + 1;
+    }
+
+    void initFromConfig(PerfalyzerConfig cfg, bool darkNow) @safe
+    {
+        config = cfg;
+        resolvedDarkMode = darkNow;
+        defaultGameFpsState = cfg.defaultGameFps.length ? cfg.defaultGameFps : "144";
+        model.gameFps = defaultGameFpsState.value;
+        showWhatsNewState = cfg.showWhatsNewAfterUpdate;
+        autoCheckUpdatesState = cfg.autoCheckUpdates;
+        verboseLoggingState = cfg.verboseLogging;
+        lastAutoCheckUpdates = cfg.autoCheckUpdates;
+        lastVerboseLogging = cfg.verboseLogging;
+        if (!settingsState.activeCategoryId.length)
+            settingsState.activeCategoryId = "appearance";
+    }
+
+    void persistConfig() @trusted
+    {
+        savePerfalyzerConfig(config, configPathOverride);
+    }
+
+    void syncTogglePrefsIfChanged() @trusted
+    {
+        bool changed = false;
+        if (autoCheckUpdatesState.value != lastAutoCheckUpdates)
+        {
+            lastAutoCheckUpdates = autoCheckUpdatesState.value;
+            config.autoCheckUpdates = autoCheckUpdatesState.value;
+            if (onAutoCheckChanged !is null)
+                onAutoCheckChanged(config.autoCheckUpdates);
+            changed = true;
+        }
+        if (verboseLoggingState.value != lastVerboseLogging)
+        {
+            lastVerboseLogging = verboseLoggingState.value;
+            config.verboseLogging = verboseLoggingState.value;
+            if (onVerboseLoggingChanged !is null)
+                onVerboseLoggingChanged(config.verboseLogging);
+            changed = true;
+        }
+        if (changed)
+            persistConfig();
+    }
+
+    void openSettings(string categoryId = null) @safe
+    {
+        if (model.page != GuiPage.settings)
+            previousPage = model.page;
+        model.page = GuiPage.settings;
+        if (categoryId.length)
+            settingsState.selectCategory(categoryId);
+        bump();
+    }
+
+    void applyThemePreference(string pref) @trusted
+    {
+        if (pref != "dark" && pref != "light" && pref != "system")
+            pref = "dark";
+        config.theme = pref;
+        resolvedDarkMode = pref == "system" ? systemPrefersDark() : (pref != "light");
+        persistConfig();
+        if (onThemePrefChanged !is null)
+            onThemePrefChanged(pref);
+        bump();
+    }
+
+    UpdatesDiagnosticsModel buildUpdatesModel() @safe
+    {
+        if (updatesModelProvider !is null)
+            return updatesModelProvider();
+        UpdatesDiagnosticsModel m;
+        m.appName = "Perfalyzer";
+        m.currentVersion = GUI_VERSION;
+        m.buildId = GUI_VERSION;
+        m.installChannel = "direct";
+        m.updatePolicy = "auto";
+        m.updateStatus = "idle";
+        m.statusMessage = "Updates & Diagnostics controller is unavailable in this build.";
+        m.toolkit = "D + DUI / Dew";
+        m.configDir = defaultPerfalyzerDataDir();
+        m.logsDir = defaultPerfalyzerLogsDir();
+        return m;
     }
 }
 
@@ -46,6 +157,12 @@ void bindPerfalyzerStates(ref DuiApp app, ref PerfalyzerGuiSession s) @trusted
     app.bind(s.model.pmPathB);
     app.bind(s.diagScroll);
     app.bind(s.eventScroll);
+    app.bind(s.settingsState.globalSearch);
+    app.bind(s.settingsState.pageSearch);
+    app.bind(s.defaultGameFpsState);
+    app.bind(s.showWhatsNewState);
+    app.bind(s.autoCheckUpdatesState);
+    app.bind(s.verboseLoggingState);
 }
 
 private string trunc(string t, size_t n) @safe
@@ -76,17 +193,6 @@ private string verdictLabel(Verdict v) @safe
     }
 }
 
-private ColorRgba verdictColor(Verdict v) @safe nothrow @nogc
-{
-    final switch (v)
-    {
-    case Verdict.smooth: return ColorRgba.rgb(34, 197, 94);
-    case Verdict.minorHitches: return ColorRgba.rgb(234, 179, 8);
-    case Verdict.stutterDetected: return ColorRgba.rgb(249, 115, 22);
-    case Verdict.severeStutter: return ColorRgba.rgb(239, 68, 68);
-    }
-}
-
 private ColorRgba severityColor(Severity v) @safe nothrow @nogc
 {
     final switch (v)
@@ -97,21 +203,21 @@ private ColorRgba severityColor(Severity v) @safe nothrow @nogc
     }
 }
 
-private ColorRgba findingColor(FindingSeverity v) @safe nothrow @nogc
-{
-    final switch (v)
-    {
-    case FindingSeverity.ok: return ColorRgba.rgb(34, 197, 94);
-    case FindingSeverity.info: return ColorRgba.rgb(96, 165, 250);
-    case FindingSeverity.warning: return ColorRgba.rgb(234, 179, 8);
-    case FindingSeverity.suspect: return ColorRgba.rgb(239, 68, 68);
-    }
-}
-
-/// Sidebar navigation uses `dui.Sidebar(SidebarItem[], ...)` so each row captures its index safely.
 private Widget statCard(string label, string value, string detail = null) @safe
 {
     return MetricStatCard(label, value, detail).flexGrow(1).minWidth(0).clipContent(true);
+}
+
+private ClickHandler makeNavClick(PerfalyzerGuiSession* sp, GuiPage target) @trusted
+{
+    return () @trusted {
+        if (sp.model.page != GuiPage.settings)
+            sp.previousPage = sp.model.page;
+        sp.model.page = target;
+        if (target == GuiPage.environment && !sp.model.envDone)
+            sp.model.probeEnv();
+        sp.bump();
+    };
 }
 
 Widget buildPerfalyzerRoot(ref PerfalyzerGuiSession s) @trusted
@@ -125,29 +231,43 @@ Widget buildPerfalyzerRoot(ref PerfalyzerGuiSession s) @trusted
         SidebarItem(lucideActivity(), "System diagnostics"),
         SidebarItem(lucideMonitor(), "Environment"),
     ];
-    auto sidebar = Sidebar(
-        navItems[],
-        cast(size_t) m.page,
-        (size_t idx) @trusted {
-            const nextPage = cast(GuiPage) idx;
-            sp.model.page = nextPage;
-            if (nextPage == GuiPage.environment && !sp.model.envDone)
-                sp.model.probeEnv();
-            sp.bump();
-        },
-        220f,
-        [
+
+    Widget[] navWidgets;
+    foreach (size_t i, ref item; navItems)
+    {
+        const target = cast(GuiPage) i;
+        navWidgets ~= NavRow(
+            item.icon,
+            item.label,
+            m.page == target,
+            makeNavClick(sp, target),
+            "nav:" ~ to!string(i)
+        ).height(36);
+    }
+
+    auto sidebar = hintSurface(
+        VStack(
             Label("PERFALYZER", LabelStyle.title3).height(26),
             Label("Frame-timing & display diagnostics", LabelStyle.caption).height(16),
             Container().height(10),
-        ],
-        [
+            VStack(navWidgets).spacing(4).flexGrow(1).width(Length.percent(100)).alignItems(AlignItems.Stretch),
+            Separator(false),
+            NavRow(
+                lucideSettings(),
+                "Settings",
+                m.page == GuiPage.settings,
+                () @trusted { sp.openSettings(); },
+                "nav:settings"
+            ).height(36),
+            Container().height(4),
             Label("D + DUI / Dew + tgc", LabelStyle.caption).height(16),
             Label("v" ~ GUI_VERSION, LabelStyle.caption).height(16),
-        ],
-        36f,
-        6f,
-        14f,
+        ).spacing(6)
+            .padding(14)
+            .width(220f)
+            .height(Length.percent(100))
+            .alignItems(AlignItems.Stretch),
+        SurfaceRole.sidebar
     );
 
     Widget page;
@@ -157,6 +277,7 @@ Widget buildPerfalyzerRoot(ref PerfalyzerGuiSession s) @trusted
     case GuiPage.presentMon: page = buildPresentMonPage(s); break;
     case GuiPage.diagnostics: page = buildDiagnosticsPage(s); break;
     case GuiPage.environment: page = buildEnvironmentPage(s); break;
+    case GuiPage.settings: page = buildSettingsView(s); break;
     }
 
     auto status = hintSurface(
@@ -222,11 +343,11 @@ private Widget buildRecordingPage(ref PerfalyzerGuiSession s) @trusted
         HStack(
             Container(FieldBox(m.videoPath, "Path to a screen recording (.mp4, .mkv, .mov) or drop a file on the window", 34,
                 () @trusted { sp.model.analyzeVideo(); sp.bump(); })).flexGrow(1).minWidth(0),
-        ).spacing(8).width(Length.percent(100)).height(36).alignItems(AlignItems.Center),
-        HStack(
             StyledButton("Browse\u2026", ButtonVariant.bordered, () @trusted {
                 if (sp.onBrowseVideo !is null) sp.onBrowseVideo();
-            }).width(100).height(34),
+            }).width(104).height(34),
+        ).spacing(8).width(Length.percent(100)).height(36).alignItems(AlignItems.Center),
+        HStack(
             Label("Game FPS", LabelStyle.secondary).height(20),
             FieldBox(m.gameFps, "144", 34).width(64),
             StyledButton(m.videoBusy ? "Analyzing\u2026" : "Analyze", ButtonVariant.accent, () @trusted {
@@ -316,20 +437,20 @@ private Widget buildPresentMonPage(ref PerfalyzerGuiSession s) @trusted
         PageHeader("PresentMon A/B comparison", "Sub-millisecond frametime percentiles from PresentMon CSVs, with present-mode transition detection."),
         HStack(
             Label("Baseline (A)", LabelStyle.secondary).width(90).height(20),
-            Container(FieldBox(m.pmPathA, "PresentMon CSV", 34, () @trusted { sp.model.analyzePresentMon(); sp.bump(); })).flexGrow(1).minWidth(0)
+            Container(FieldBox(m.pmPathA, "PresentMon CSV", 34, () @trusted { sp.model.analyzePresentMon(); sp.bump(); })).flexGrow(1).minWidth(0),
+            StyledButton("Browse A\u2026", ButtonVariant.bordered, () @trusted {
+                if (sp.onBrowsePmA !is null) sp.onBrowsePmA();
+            }).width(104).height(34),
         ).spacing(8).width(Length.percent(100)).height(36).alignItems(AlignItems.Center),
         HStack(
             Label("Compare (B)", LabelStyle.secondary).width(90).height(20),
             Container(FieldBox(m.pmPathB, "Optional second CSV, e.g. with overlay on", 34,
-                () @trusted { sp.model.analyzePresentMon(); sp.bump(); })).flexGrow(1).minWidth(0)
-        ).spacing(8).width(Length.percent(100)).height(36).alignItems(AlignItems.Center),
-        HStack(
-            StyledButton("Browse A\u2026", ButtonVariant.bordered, () @trusted {
-                if (sp.onBrowsePmA !is null) sp.onBrowsePmA();
-            }).width(100).height(34),
+                () @trusted { sp.model.analyzePresentMon(); sp.bump(); })).flexGrow(1).minWidth(0),
             StyledButton("Browse B\u2026", ButtonVariant.bordered, () @trusted {
                 if (sp.onBrowsePmB !is null) sp.onBrowsePmB();
-            }).width(100).height(34),
+            }).width(104).height(34),
+        ).spacing(8).width(Length.percent(100)).height(36).alignItems(AlignItems.Center),
+        HStack(
             StyledButton(m.pmBusy ? "Reading\u2026" : "Analyze", ButtonVariant.accent, () @trusted {
                 sp.model.analyzePresentMon();
                 sp.bump();
@@ -428,7 +549,7 @@ private Widget envRow(string key, string value) @safe
 {
     return HStack(
         Label(key, LabelStyle.headline).width(150).height(20),
-        Label(value.length ? value : "—", LabelStyle.body).wrap(true).flexGrow(1).minWidth(0)
+        Label(value.length ? value : "\u2014", LabelStyle.body).wrap(true).flexGrow(1).minWidth(0)
     ).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Start);
 }
 
@@ -483,6 +604,8 @@ void renderPerfalyzerFrame(ref DuiApp app, ref PerfalyzerGuiSession s) @trusted
 unittest
 {
     import std.algorithm : sort;
+    import std.math : abs;
+    import dew.probe : findNodeByAnchor;
 
     static struct RowBox
     {
@@ -490,6 +613,8 @@ unittest
     }
 
     PerfalyzerGuiSession s;
+    PerfalyzerConfig cfg;
+    s.initFromConfig(cfg, true);
     DuiApp app;
     bindPerfalyzerStates(app, s);
     app.init((ref UiBuilder ui) { return buildPerfalyzerRoot(s); }, new SoftwareBackend(1280, 820));
@@ -497,6 +622,7 @@ unittest
     app.dew.resize(1280, 820);
     app.frame();
 
+    // 1. All 4 main nav rows + bottom Settings row navigate cleanly.
     RowBox[] collectNavRows(ref NodeStore store)
     {
         RowBox[] rows;
@@ -509,11 +635,53 @@ unittest
         return rows;
     }
 
-    foreach (size_t i; 0 .. 4)
+    foreach (size_t i; 0 .. 5)
     {
         auto rows = collectNavRows(app.dew.ui.store);
-        assert(rows.length == 4, "Expected 4 sidebar nav rows");
+        assert(rows.length == 5, "Expected 4 sidebar nav rows + Settings row");
         assert(app.tap(rows[i].cx, rows[i].cy));
         assert(s.model.page == cast(GuiPage) i);
     }
+
+    // 2. Recording analysis Browse button sits on the same horizontal row to the right of the path field.
+    s.model.page = GuiPage.recording;
+    s.bump();
+    app.frame();
+    float pathY = -1f, pathRight = -1f, browseY = -1f, browseX = -1f;
+    foreach (ref n; app.dew.ui.store.nodes)
+    {
+        if (n.kind == NodeKind.TextField && n.x > 220 && pathY < 0)
+        {
+            pathY = n.y;
+            pathRight = n.x + n.w;
+        }
+        if (n.kind == NodeKind.Button && n.text == "Browse\u2026")
+        {
+            browseY = n.y;
+            browseX = n.x;
+        }
+    }
+    assert(pathY >= 0 && browseY >= 0, "Expected recording path input and Browse button");
+    assert(abs(browseY - pathY) < 10f, "Browse button must be aligned on the same row as the path input");
+    assert(browseX >= pathRight - 4f, "Browse button must sit to the right of the path input");
+
+    // 3. Every Settings category renders cleanly, and What's new "Open this setting" switches category.
+    s.openSettings("appearance");
+    app.frame();
+    foreach (cat; perfalyzerSettingsCategories())
+    {
+        s.settingsState.selectCategory(cat.id);
+        s.bump();
+        app.frame();
+        assert(app.dew.list.cmds.length > 0);
+    }
+
+    s.settingsState.selectCategory("whats-new");
+    s.bump();
+    app.frame();
+    auto jumpBtn = findNodeByAnchor(app.dew.ui.store, app.dew.root, "whats-new.setting.appearance");
+    assert(jumpBtn.valid, "Expected What's new deep link button for appearance");
+    const jn = app.dew.ui.store[jumpBtn];
+    assert(app.tap(jn.x + jn.w * 0.5f, jn.y + jn.h * 0.5f));
+    assert(s.settingsState.activeCategoryId == "appearance", "Clicking Open this setting must switch to appearance");
 }

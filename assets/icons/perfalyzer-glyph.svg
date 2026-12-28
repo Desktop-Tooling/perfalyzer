@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <title>Perfalyzer glyph</title>
+  <path
+    d="M 28 156 H 80 L 112 68 L 148 188 L 176 124 L 198 156 H 228"
+    stroke="#E89D37"
+    stroke-width="20"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -1,4 +1,5 @@
 ; OpenShellOrg CLI Shim hook for Perfalyzer NSIS installer (SH-n compliant).
+; Tauri provides MUI_ICON from tauri.conf.json bundle.icon.
 ; Registers `%USERPROFILE%\.local\bin\perfalyzer.cmd` without mutating Windows PATH.
 
 !macro NSIS_HOOK_POSTINSTALL
