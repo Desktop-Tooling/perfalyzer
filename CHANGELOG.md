@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 (2026-12-28)
+
+### Changed
+
+- **DUI 0.8.0 / Dew 0.1.27:** Upgraded `perfalyzer-gui` to `dui ~>0.8.0` and `dew ~>0.1.27` from the DUB registry.
+
+### Fixed
+
+- **Desktop CI/Release lockfile:** Synced `apps/desktop/pnpm-lock.yaml` with `apps/desktop/package.json` so `pnpm install --frozen-lockfile` passes in CI and Release workflows.
+
 ## 0.2.0 (2026-12-24)
 
 ### Fixed

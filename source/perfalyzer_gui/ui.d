@@ -16,7 +16,7 @@ import perfalyzer.core;
 import perfalyzer.diagnostics;
 import perfalyzer_gui.model;
 
-enum string GUI_VERSION = "0.2.0";
+enum string GUI_VERSION = "0.2.1";
 
 struct PerfalyzerGuiSession
 {
