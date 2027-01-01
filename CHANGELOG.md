@@ -4,12 +4,14 @@
 
 ### Changed
 
+- **DUI 0.8.20:** Upgraded `perfalyzer-gui` to `dui ~>0.8.20` so app borders stay untinted by default.
 - **DUI 0.8.15 / Dew 0.1.31:** Upgraded `perfalyzer-gui` to `dui ~>0.8.15` and `dew ~>0.1.31` from the DUB registry.
 
 ## 0.2.1 (2026-12-28)
 
 ### Changed
 
+- **DUI 0.8.20:** Upgraded `perfalyzer-gui` to `dui ~>0.8.20` so app borders stay untinted by default.
 - **DUI 0.8.0 / Dew 0.1.27:** Upgraded `perfalyzer-gui` to `dui ~>0.8.0` and `dew ~>0.1.27` from the DUB registry.
 
 ### Fixed
@@ -33,6 +35,7 @@
 
 ### Changed
 
+- **DUI 0.8.20:** Upgraded `perfalyzer-gui` to `dui ~>0.8.20` so app borders stay untinted by default.
 - **GUI sidebar:** The navigation items are top-aligned and each has an icon (video, chart, activity, monitor). A flexible spacer used to push them to the middle of the bar.
 - **Frame-time graphs:** Both pages now draw the timeline with the shared `dui.chart` LineChart (DUI 0.1.24): axes with round tick values, a y-axis in ms, a legend for A/B, hitch events as vertical severity markers, and a frame-budget line on the recording page.
 - **Light and dark:** `perfalyzer-gui --theme light|dark` picks the theme (used for screenshots).
@@ -58,6 +61,7 @@
 
 ### Changed
 
+- **DUI 0.8.20:** Upgraded `perfalyzer-gui` to `dui ~>0.8.20` so app borders stay untinted by default.
 - **Thread-Local GC (`tgc ~>0.2.0`):** Enabled `dlang-supplemental/tgc` (`Tgc_default` + `tgc.gcobj`) as the default runtime garbage collector for the native D `perfalyzer` engine so per-thread allocations avoid global stop-the-world pauses.
 - **Installers, Docs, & Marketing Page:** Added Windows NSIS & WiX MSI Tauri v2 installers bundling `perfalyzer.exe` with an OpenShellOrg `~/.local/bin` CLI shim hook, published Antora documentation to the Desktop Tooling docs hub, and added the `desktop-tooling.github.io/perfalyzer` landing page.
 
