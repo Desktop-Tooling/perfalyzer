@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **DUI 0.8.15 / Dew 0.1.31:** Upgraded `perfalyzer-gui` to `dui ~>0.8.15` and `dew ~>0.1.31` from the DUB registry.
+
 ## 0.2.1 (2026-12-28)
 
 ### Changed
