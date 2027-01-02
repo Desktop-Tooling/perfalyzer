@@ -1,7 +1,8 @@
 {
 	"fileVersion": 1,
 	"versions": {
-		"app-essentials": {"version":"e2b07e9d066b93a55498d7f83efc519e09c54cf0","repository":"git+https://github.com/dev-centr/app-essentials.git"},
+		"app-essentials": "0.3.2",
+		"app-essentials-d": "0.1.2",
 		"bindbc-loader": "1.1.5",
 		"bindbc-wgpu": "0.27.0",
 		"dew": "0.1.31",

@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Desktop and D GUI use the App Updater launch gate from app-essentials 0.3.2. Subscribe no longer sends a feed URL.
 - **DUI 0.8.20:** Upgraded `perfalyzer-gui` to `dui ~>0.8.20` so app borders stay untinted by default.
 - **DUI 0.8.15 / Dew 0.1.31:** Upgraded `perfalyzer-gui` to `dui ~>0.8.15` and `dew ~>0.1.31` from the DUB registry.
 

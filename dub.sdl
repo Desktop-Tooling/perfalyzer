@@ -32,7 +32,7 @@ configuration "gui-headless" {
     excludedSourceFiles "source/app.d"
     dependency "dui" version="~>0.8.20"
     dependency "dew" version="~>0.1.31"
-    dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="e2b07e9d066b93a55498d7f83efc519e09c54cf0"
+    dependency "app-essentials" version="~>0.3.2"
     versions "DewHeadless"
 }
 
@@ -46,7 +46,7 @@ configuration "windowed" {
     sourceFiles "assets/windows/perfalyzer-gui.res" platform="windows"
     dependency "dui" version="~>0.8.20"
     dependency "dew" version="~>0.1.31"
-    dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="e2b07e9d066b93a55498d7f83efc519e09c54cf0"
+    dependency "app-essentials" version="~>0.3.2"
     subConfiguration "dew" "gpu"
     dependency "glfw-d" version="~>1.1.2"
     dependency "vello-d" version="~>0.1.4"

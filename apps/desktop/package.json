@@ -12,7 +12,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@devcentr/app-essentials": "github:dev-centr/app-essentials#b2efb6c4157d5a69f3e7a8de5c2042338f1320aa",
+    "@devcentr/app-essentials": "github:dev-centr/app-essentials#3df3ad92e0afa667d8a9c94955251897838d75c2",
     "@devcentr/configui-web": "github:dev-centr/configui-binders#262356c5d1caec5b89eda020bc72f90868f709c4&path:/web",
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
